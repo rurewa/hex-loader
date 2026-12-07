@@ -716,33 +716,14 @@ func showFQBNInputDialog(w fyne.Window, fqbn *string, statusLabel *widget.Label)
 	dialogObj.Show()
 }
 
-// getAvailableBoards возвращает список плат через JSON-парсинг `arduino-cli board list --json`.
+// parseBoardListJSON разбирает ответ `arduino-cli board list --json`.
+// Чистая функция без exec — её можно и нужно покрывать юнит-тестами.
 // Поддерживает несколько форматов ответа:
 //   - {"detected_ports": [...]}  — современный формат (v0.19+)
 //   - {"boards": [...]}          — старый формат
 //   - [...]                       — ещё более старый формат (массив)
-func getAvailableBoards(ctx context.Context) ([]BoardInfo, error) {
-	listCtx, cancel := context.WithTimeout(ctx, timeoutQuick)
-	defer cancel()
-
-	cmd := exec.CommandContext(listCtx, "arduino-cli",
-		"board", "list",
-		"--json",
-		"--discovery-timeout", "5s",
-	)
-	var out bytes.Buffer
-	cmd.Stdout = &out
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		if listCtx.Err() == context.DeadlineExceeded {
-			return nil, fmt.Errorf("команда `arduino-cli board list` не ответила за %s", timeoutQuick)
-		}
-		return nil, fmt.Errorf("ошибка запуска arduino-cli: %v: %s", err, stderr.String())
-	}
-
-	raw := bytes.TrimSpace(out.Bytes())
+func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
+	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {
 		return nil, nil
 	}
@@ -786,4 +767,30 @@ func getAvailableBoards(ctx context.Context) ([]BoardInfo, error) {
 		})
 	}
 	return boards, nil
+}
+
+// getAvailableBoards запускает `arduino-cli board list --json` и разбирает вывод.
+// Вся логика парсинга вынесена в parseBoardListJSON — её тестируем отдельно.
+func getAvailableBoards(ctx context.Context) ([]BoardInfo, error) {
+	listCtx, cancel := context.WithTimeout(ctx, timeoutQuick)
+	defer cancel()
+
+	cmd := exec.CommandContext(listCtx, "arduino-cli",
+		"board", "list",
+		"--json",
+		"--discovery-timeout", "5s",
+	)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	if err := cmd.Run(); err != nil {
+		if listCtx.Err() == context.DeadlineExceeded {
+			return nil, fmt.Errorf("команда `arduino-cli board list` не ответила за %s", timeoutQuick)
+		}
+		return nil, fmt.Errorf("ошибка запуска arduino-cli: %v: %s", err, stderr.String())
+	}
+
+	return parseBoardListJSON(out.Bytes())
 }
