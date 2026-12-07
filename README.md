@@ -1,3 +1,7 @@
+<!-- README-I18N:START -->
+**English** | [Русский](./README.ru.md) | [中文](./README.zh.md)
+<!-- README-I18N:END -->
+
 # Hex Loader
 
 [![CI](https://github.com/rurewa/hex-loader/actions/workflows/ci.yml/badge.svg)](https://github.com/rurewa/hex-loader/actions/workflows/ci.yml)
@@ -9,34 +13,34 @@
   <img src="internal/assets/hex-loader.png" alt="Hex Loader" width="128">
 </p>
 
-**GUI-загрузчик HEX-файлов** для плат Arduino на базе **Arduino CLI**, написанный на **Go** с использованием **Fyne**. Работает в **Linux** и **Windows**. Поддержка macOS временно приостановлена в релизах — см. [раздел про macOS](#macos).
+**A GUI HEX file uploader** for Arduino boards built on top of **Arduino CLI**, written in **Go** with **Fyne**. Runs on **Linux** and **Windows**. macOS support is temporarily suspended in releases — see the [macOS section](#macos).
 
-## 🚀 Возможности
+## 🚀 Features
 
-- 📂 Выбор HEX-файла через стандартный диалог (фильтр `.hex`).
-- 💾 Сохранение последнего выбранного файла между запусками.
-- 🔌 Обнаружение подключённых плат (даже не распознанных `arduino-cli`).
-- 🛠️ Ручной выбор `FQBN` для нераспознанных плат: из списка или вводом своего.
-- 🔄 Кнопка «Обновить порты» — перепроверяет список без перезапуска приложения.
-- ⬆️ Загрузка прошивки через `arduino-cli` с индикацией процесса.
-- 🌗 Адаптивная светлая/тёмная тема — подстраивается под оформление ОС.
-- 🛡️ Проверка прав: предупреждает, если пользователь не в группе `dialout`/`uucp` (только Linux).
-- 📴 Работает офлайн — использует локально установленные ядра и инструменты.
-- 🐧 Проверено на ALT Linux 11 и Ubuntu 22.04/24.04.
+- 📂 Select a HEX file through the standard file dialog (filtered to `.hex`).
+- 💾 Remembers the last selected file between launches.
+- 🔌 Detects connected boards (even those not recognized by `arduino-cli`).
+- 🛠️ Manual `FQBN` selection for unrecognized boards — from a list or by typing your own.
+- 🔄 "Refresh ports" button — re-checks the port list without restarting the app.
+- ⬆️ Uploads firmware via `arduino-cli` with progress indication.
+- 🌗 Adaptive light/dark theme — follows your OS appearance.
+- 🛡️ Permission check: warns if the user is not in the `dialout`/`uucp` group (Linux only).
+- 📴 Works offline — uses locally installed cores and tools.
+- 🐧 Tested on ALT Linux 11 and Ubuntu 22.04/24.04.
 
-## 📸 Скриншоты
+## 📸 Screenshots
 
-| Главное окно | Выбор платы | Выбор FQBN |
+| Main window | Board selection | FQBN selection |
 |:---:|:---:|:---:|
-| ![Главное окно](screenshots/1.png) | ![Выбор платы](screenshots/2.png) | ![Выбор FQBN](screenshots/3.png) |
+| ![Main window](screenshots/1.png) | ![Board selection](screenshots/2.png) | ![FQBN selection](screenshots/3.png) |
 
-| Загрузка | Успех | Тёмная тема |
+| Uploading | Success | Dark theme |
 |:---:|:---:|:---:|
-| ![Загрузка](screenshots/4.png) | ![Успех](screenshots/5.png) | ![Тёмная тема](screenshots/6.png) |
+| ![Uploading](screenshots/4.png) | ![Success](screenshots/5.png) | ![Dark theme](screenshots/6.png) |
 
-## 📦 Установка
+## 📦 Installation
 
-Скачайте нужный файл из [Releases](https://github.com/rurewa/hex-loader/releases).
+Download the appropriate file from [Releases](https://github.com/rurewa/hex-loader/releases).
 
 ### Debian / Ubuntu / Mint
 ```bash
@@ -47,54 +51,55 @@ sudo apt install ./hex-loader_0.1.4_amd64.deb
 ```bash
 sudo dnf install ./hex-loader-0.1.4.x86_64.rpm
 ```
-или
+or
 ```bash
 sudo rpm -i ./hex-loader-0.1.4.x86_64.rpm
 ```
+
 ### ALT Linux
 ```bash
 su - -c "rpm -i ./hex-loader-0.1.4.x86_64.rpm"
 ```
 
-### AppImage (любой дистрибутив Linux, без установки)
+### AppImage (any Linux distro, no installation required)
 ```bash
 chmod +x Hex_Loader-v0.1.4-x86_64.AppImage
 ./Hex_Loader-v0.1.4-x86_64.AppImage
 ```
 
-**Если AppImage не запускается с ошибкой про `libfuse`** (часто на Ubuntu 22.04+), установите:
+**If the AppImage fails to start with a `libfuse` error** (common on Ubuntu 22.04+), install:
 ```bash
 sudo apt install libfuse2
 ```
 
-**Опционально:** интегрировать AppImage в меню приложений:
+**Optional:** integrate the AppImage into your application menu:
 ```bash
 ./Hex_Loader-v0.1.4-x86_64.AppImage --appimage-integrate
 ```
 
-### Бинарники
+### Standalone binaries
 
-| Платформа | Файл |
-|-----------|------|
+| Platform | File |
+|----------|------|
 | Linux x86_64 | `hex-loader-linux-x64` |
 | Windows x86_64 | `hex-loader-windows-x64.exe` |
 
-После скачивания сделайте файл исполняемым (`chmod +x`) и запустите.
+After downloading, make the file executable (`chmod +x`) and run it.
 
-### Windows: предупреждение SmartScreen
+### Windows: SmartScreen warning
 
-Приложение распространяется без цифровой подписи. При первом запуске Windows SmartScreen может показать предупреждение «Неизвестный издатель» — это не означает, что файл опасен, просто у него нет доверенной цифровой подписи. Нажмите **«Подробнее»** → **«Выполнить в любом случае»**.
+The application is distributed without a code signature. On first launch, Windows SmartScreen may show a "Unknown publisher" warning — this does not mean the file is unsafe, it simply lacks a trusted digital signature. Click **"More info"** → **"Run anyway"**.
 
-**Важно:** в отличие от `.deb`/`.rpm`, бинарник для Windows **не устанавливает `arduino-cli` автоматически**. Установите его отдельно (см. [Требования](#-требования)) и добавьте в `PATH`.
+**Important:** unlike `.deb`/`.rpm`, the Windows binary **does not install `arduino-cli` automatically**. Install it separately (see [Requirements](#-requirements)) and add it to `PATH`.
 
 ### macOS
 
-**Сборка macOS временно приостановлена в релизах**, начиная с `v0.1.4`. Это связано с техническими проблемами при упаковке `.app`-бандла в CI. Если вам нужен Hex Loader на macOS:
+**macOS builds are temporarily suspended in releases**, starting with `v0.1.4`. This is due to technical issues with packaging the `.app` bundle in CI. If you need Hex Loader on macOS:
 
-**Вариант 1: использовать `v0.1.3`**
-В релизе [`v0.1.3`](https://github.com/rurewa/hex-loader/releases/tag/v0.1.3) есть `hex-loader-macos-arm64` (bare-бинарник). Но **учтите:** на macOS 26 (Tahoe) и Apple Silicon M3 были замечены проблемы с обработкой кликов — кнопки могут не реагировать. Если это ваш случай, используйте вариант 2.
+**Option 1: use `v0.1.3`**
+The [`v0.1.3`](https://github.com/rurewa/hex-loader/releases/tag/v0.1.3) release includes `hex-loader-macos-arm64` (a bare binary). However, **note:** on macOS 26 (Tahoe) and Apple Silicon M3, click handling issues have been observed — buttons may not respond. If this is your case, use Option 2.
 
-**Вариант 2: собрать из исходников**
+**Option 2: build from source**
 ```bash
 git clone https://github.com/rurewa/hex-loader.git
 cd hex-loader
@@ -103,16 +108,16 @@ chmod +x hexloader
 ./hexloader
 ```
 
-Требования те же, что в разделе [Сборка из исходников](#сборка-из-исходников), плюс `arduino-cli` через **Homebrew**:
+Requirements are the same as in [Building from source](#building-from-source), plus `arduino-cli` via **Homebrew**:
 ```bash
-# Если Homebrew не установлен:
+# If Homebrew is not installed:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Установка arduino-cli:
+# Install arduino-cli:
 brew update && brew install arduino-cli
 ```
 
-### Сборка из исходников
+### Building from source
 
 ```bash
 git clone https://github.com/rurewa/hex-loader.git
@@ -121,7 +126,7 @@ go build -buildvcs=false -ldflags="-s -w" -o hexloader .
 ./hexloader
 ```
 
-Требуются **Go 1.23+** и GUI-зависимости:
+Requires **Go 1.23+** and GUI dependencies:
 
 ```bash
 # ALT Linux
@@ -135,40 +140,40 @@ sudo apt install build-essential golang libgl1-mesa-dev libegl1-mesa-dev \
   xorg-dev libwayland-dev libxkbcommon-dev wayland-protocols
 ```
 
-## ⚙️ Требования
+## ⚙️ Requirements
 
-- **`arduino-cli`** установлен и доступен в `PATH`.
+- **`arduino-cli`** installed and available in `PATH`.
 
-**Как ставится `arduino-cli`:**
+**How `arduino-cli` is installed:**
 
-| Способ установки Hex Loader | `arduino-cli` |
-|-----------------------------|---------------|
-| `.deb` (Debian/Ubuntu) | Устанавливается автоматически как зависимость |
-| `.rpm` (Fedora/RHEL/openSUSE/ALT) | Устанавливается автоматически как зависимость |
-| AppImage / бинарники / сборка из исходников | Установить вручную |
+| Hex Loader installation method | `arduino-cli` |
+|--------------------------------|---------------|
+| `.deb` (Debian/Ubuntu) | Installed automatically as a dependency |
+| `.rpm` (Fedora/RHEL/openSUSE/ALT) | Installed automatically as a dependency |
+| AppImage / binaries / build from source | Install manually |
 
-Ручная установка:
-- **Linux:** из репозитория дистрибутива или [официальной инструкции](https://arduino.github.io/arduino-cli/latest/installation/).
+Manual installation:
+- **Linux:** from your distro repository or the [official instructions](https://arduino.github.io/arduino-cli/latest/installation/).
 - **macOS:** `brew install arduino-cli`.
-- **Windows:** скачать с [GitHub Releases](https://github.com/arduino/arduino-cli/releases) и добавить в `PATH`.
+- **Windows:** download from [GitHub Releases](https://github.com/arduino/arduino-cli/releases) and add to `PATH`.
 
-**Linux: группа `dialout`.** Пользователь должен быть в группе `dialout` (или `uucp`), иначе порты могут не определяться. Проверить:
+**Linux: `dialout` group.** The user must be in the `dialout` group (or `uucp`), otherwise ports may not be detected. Check:
 
 ```bash
 groups | grep -E 'dialout|uucp'
 ```
 
-Если группы нет:
+If the group is missing:
 ```bash
 sudo usermod -a -G dialout $USER
 ```
-После этого нужно **выйти и зайти заново**.
+After that, you need to **log out and log back in**.
 
-## 🧪 Как проверить работу
+## 🧪 Verifying it works
 
-### Быстрая проверка (Uno, Nano, Mega)
+### Quick test (Uno, Nano, Mega)
 
-1. Создайте тестовый скетч `test.ino`:
+1. Create a test sketch `test.ino`:
    ```cpp
    void setup() {
      pinMode(LED_BUILTIN, OUTPUT);
@@ -181,15 +186,15 @@ sudo usermod -a -G dialout $USER
      delay(500);
    }
    ```
-2. В **Arduino IDE**: *Скетч → Экспортировать скомпилированный бинарный файл* — получите `.hex` (около 1 КБ).
-3. Запустите **Hex Loader**, выберите `.hex`, выберите порт, нажмите «Загрузить». Светодиод на плате должен замигать.
+2. In **Arduino IDE**: *Sketch → Export Compiled Binary* — you'll get a `.hex` (around 1 KB).
+3. Launch **Hex Loader**, select the `.hex`, choose the port, click **Upload**. The onboard LED should start blinking.
 
-### Проверка прогресс-бара (большой HEX)
+### Testing the progress bar (large HEX)
 
-Для проверки анимации загрузки нужен HEX побольше. Варианты:
+To see the upload animation, you need a larger HEX. Options:
 
-- **Готовая прошивка:** например, [Grbl для Uno](https://github.com/gnea/grbl/releases) (~30 КБ) или прошивка для ESP32/ESP8266 (сотни КБ).
-- **Свой скетч для Mega:** у Arduino Mega 256 КБ Flash, можно объявить большой массив в `PROGMEM`:
+- **Ready-made firmware:** for example, [Grbl for Uno](https://github.com/gnea/grbl/releases) (~30 KB), or firmware for ESP32/ESP8266 (hundreds of KB).
+- **Your own sketch for Mega:** Arduino Mega has 256 KB of Flash, so you can declare a large array in `PROGMEM`:
   ```cpp
   #include <avr/pgmspace.h>
 
@@ -198,25 +203,25 @@ sudo usermod -a -G dialout $USER
   void setup() {}
   void loop() {}
   ```
-  Соберите для Mega — получите HEX ~100 КБ, прогресс-бар будет заметен.
+  Build for Mega — you'll get a ~100 KB HEX, and the progress bar will be visible.
 
-### Проверить, что `arduino-cli` видит плату
+### Verify that `arduino-cli` sees the board
 
 ```bash
 arduino-cli board list --json --discovery-timeout 5s
 ```
 
-> **Примечание:** если у вас клон на чипе **CH340** (частый случай для Nano), `arduino-cli` может показать плату как «Неизвестный» без FQBN. Это нормально — Hex Loader предложит выбрать FQBN вручную.
+> **Note:** if you have a clone with a **CH340** chip (common for Nano), `arduino-cli` may report the board as "Unknown" without an FQBN. This is normal — Hex Loader will prompt you to select the FQBN manually.
 
-## 🌍 Проблема с загрузкой индексов Arduino CLI в РФ
+## 🌍 Arduino CLI index download issue in Russia
 
-Официальные серверы `downloads.arduino.cc` возвращают **403 Forbidden** для запросов из РФ. Варианты решения:
+The official `downloads.arduino.cc` servers return **403 Forbidden** for requests from Russia. Workarounds:
 
-1. **VPN** — самый надёжный способ: запустите `arduino-cli core update-index` через VPN, затем работайте офлайн.
-2. **Ручная загрузка индексов** — скачайте с VPN и распакуйте в `~/.arduino15`:
+1. **VPN** — the most reliable option: run `arduino-cli core update-index` over VPN, then work offline.
+2. **Manual index download** — download over VPN and unpack into `~/.arduino15`:
    - [`package_index.tar.bz2`](https://downloads.arduino.cc/packages/package_index.tar.bz2)
    - [`library_index.tar.bz2`](https://downloads.arduino.cc/libraries/library_index.tar.bz2)
-3. **Перенос `~/.arduino15/packages/`** с машины, где ядра уже установлены. После переноса восстановите права:
+3. **Copy `~/.arduino15/packages/`** from a machine where the cores are already installed. After copying, restore permissions:
    ```bash
    chown -R $USER:$USER ~/.arduino15/
    find ~/.arduino15/packages/ -type f -exec chmod 644 {} \;
@@ -226,34 +231,34 @@ arduino-cli board list --json --discovery-timeout 5s
    find ~/.arduino15/packages/ -path "*/bin/*" -exec chmod +x {} \;
    ```
 
-## 📄 Лицензия
+## 📄 License
 
-Проект распространяется под лицензией **MIT**. См. [LICENSE](LICENSE).
+This project is distributed under the **MIT** license. See [LICENSE](LICENSE).
 
-## 🙏 Благодарности
+## 🙏 Acknowledgments
 
-- [Fyne](https://fyne.io/) — кроссплатформенный GUI-фреймворк.
-- [Arduino CLI](https://github.com/arduino/arduino-cli) — работа с платами и загрузка.
-- [nFPM](https://nfpm.goreleaser.com/) — сборка `.deb` и `.rpm`.
-- [appimagetool](https://github.com/AppImage/appimagetool) — сборка AppImage.
-- AI-ассистенты **DeepSeek AI** и **Qwen3.8-Max** — помощь в разработке.
+- [Fyne](https://fyne.io/) — cross-platform GUI framework.
+- [Arduino CLI](https://github.com/arduino/arduino-cli) — board communication and upload.
+- [nFPM](https://nfpm.goreleaser.com/) — `.deb` and `.rpm` packaging.
+- [appimagetool](https://github.com/AppImage/appimagetool) — AppImage builds.
+- AI assistants **DeepSeek AI** and **Qwen3.8-Max** — development assistance.
 
-Есть идеи или нашли баг? Создавайте [Issue](https://github.com/rurewa/hex-loader/issues) или присылайте [Pull Request](https://github.com/rurewa/hex-loader/pulls).
+Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loader/issues) or submit a [Pull Request](https://github.com/rurewa/hex-loader/pulls).
 
-## 🛠️ Планы
+## 🛠️ Roadmap
 
-- [x] Сохранение последнего выбранного FQBN
-- [x] Встроенная иконка в окне приложения
-- [x] Расширенное поле выбора FQBN с контуром
-- [x] Адаптивная светлая/тёмная тема
-- [x] Сборка AppImage
-- [x] Упаковка в `.deb`
-- [x] Упаковка в `.rpm`
-- [x] Бинарники для Linux и Windows
-- [ ] Возврат сборки macOS в CI (после решения проблем с упаковкой)
-- [ ] Тестирование на macOS 26 (Tahoe) и Apple Silicon M3
-- [ ] Тестирование бинарника на разных версиях Windows
-- [ ] Тестирование AppImage в ALT Linux 10 и других дистрибутивах
-- [ ] Проверка установки RPM в ALT Linux 10/11
-- [ ] Сборка пакета Stapler для ALT Space
-- [ ] Публикация в AppImageHub
+- [x] Remember the last selected FQBN
+- [x] Embedded application icon
+- [x] Enlarged FQBN selection field with a border
+- [x] Adaptive light/dark theme
+- [x] AppImage build
+- [x] `.deb` packaging
+- [x] `.rpm` packaging
+- [x] Binaries for Linux and Windows
+- [ ] Restore macOS builds in CI (after resolving packaging issues)
+- [ ] Test on macOS 26 (Tahoe) and Apple Silicon M3
+- [ ] Test the binary on various Windows versions
+- [ ] Test the AppImage on ALT Linux 10 and other distros
+- [ ] Verify RPM installation on ALT Linux 10/11
+- [ ] Build a Stapler package for ALT Space
+- [ ] Publish to AppImageHub
