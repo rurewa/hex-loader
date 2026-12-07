@@ -14,6 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20                # ← добавлено: защита от зависания
     permissions:
       contents: write
     steps:
@@ -45,12 +46,15 @@ jobs:
           commit_user_email: 'github-actions[bot]@users.noreply.github.com'
       - name: Lint with go vet
         run: go vet ./...
+      - name: Test
+        run: go test -v ./...            # ← исправлено: -v для читаемых логов
       - name: Build (smoke check)
         run: go build -o /tmp/hex-loader .
 
   release:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 30                # ← добавлено
     permissions:
       contents: write
     strategy:
@@ -108,17 +112,20 @@ jobs:
         run: |
           go build \
             -ldflags="-s -w ${{ matrix.extra_ldflags }} -X main.version=${{ github.ref_name }}" \
+            -trimpath \
             -o ${{ matrix.artifact }} .
       - name: Upload to Release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.artifact }}
           generate_release_notes: true
+          overwrite: true              # ← исправлено: перезапуски больше не падают
 
   build-appimage:
     needs: release
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 20                # ← добавлено
     permissions:
       contents: write
     steps:
@@ -134,8 +141,12 @@ jobs:
             libgl1-mesa-dev libegl1-mesa-dev xorg-dev \
             libwayland-dev libxkbcommon-dev wayland-protocols
       - name: Build binary
+        env:
+          CGO_ENABLED: 1               # ← исправлено: явно включаем cgo
         run: |
-          go build -ldflags="-s -w -X main.version=${{ github.ref_name }}" -o hexloader .
+          go build -buildvcs=false -trimpath \
+            -ldflags="-s -w -X main.version=${{ github.ref_name }}" \
+            -o hexloader .
       - name: Prepare AppDir structure
         run: |
           mkdir -p hexloader.AppDir
@@ -174,6 +185,7 @@ jobs:
     needs: release
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 20                # ← добавлено
     permissions:
       contents: write
     steps:
@@ -189,10 +201,23 @@ jobs:
             libgl1-mesa-dev libegl1-mesa-dev xorg-dev \
             libwayland-dev libxkbcommon-dev wayland-protocols
       - name: Build binary
+        env:
+          CGO_ENABLED: 1               # ← исправлено: явно включаем cgo
         run: |
-          go build -ldflags="-s -w -X main.version=${{ github.ref_name }}" -o hexloader .
+          go build -buildvcs=false -trimpath \
+            -ldflags="-s -w -X main.version=${{ github.ref_name }}" \
+            -o hexloader .
+      - name: Cache nFPM binary
+        uses: actions/cache@v4         # ← добавлено: ускоряет повторные запуски
+        with:
+          path: ~/go/bin/nfpm
+          key: nfpm-${{ runner.os }}-v2.38.0
       - name: Install nFPM
-        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+        run: |
+          # ← исправлено: закреплённая версия вместо @latest
+          if [ ! -x "$HOME/go/bin/nfpm" ]; then
+            go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.38.0
+          fi
       - name: Prepare package files
         run: |
           mkdir -p pkg/usr/bin
@@ -217,12 +242,12 @@ jobs:
         run: |
           export VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          nfpm package -f nfpm-deb.yaml -p deb -t "dist/hex-loader_${VERSION}_amd64.deb"
+          "$HOME/go/bin/nfpm" package -f nfpm-deb.yaml -p deb -t "dist/hex-loader_${VERSION}_amd64.deb"
       - name: Build RPM package
         run: |
           export VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          nfpm package -f nfpm-rpm.yaml -p rpm -t "dist/hex-loader-${VERSION}.x86_64.rpm"
+          "$HOME/go/bin/nfpm" package -f nfpm-rpm.yaml -p rpm -t "dist/hex-loader-${VERSION}.x86_64.rpm"
       - name: Verify packages
         run: ls -la dist/
       - name: Upload packages to Release
