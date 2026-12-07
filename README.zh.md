@@ -247,18 +247,33 @@ arduino-cli board list --json --discovery-timeout 5s
 
 ## 🛠️ 路线图
 
+### 功能
 - [x] 记住上次选择的 FQBN
 - [x] 嵌入应用图标
 - [x] 带边框的加高 FQBN 选择框
 - [x] 自适应明暗主题
+- [ ] 多语言界面（i18n：en、ru、zh）
+- [ ] 上传进度条（可选）
+- [ ] 按 VID/PID 识别 CH340 克隆板（可选）
+
+### 分发
 - [x] AppImage 构建
 - [x] `.deb` 打包
 - [x] `.rpm` 打包
 - [x] Linux 和 Windows 二进制文件
-- [ ] 恢复 CI 中的 macOS 构建（解决打包问题后）
-- [ ] 在 macOS 26（Tahoe）和 Apple Silicon M3 上测试
-- [ ] 在不同 Windows 版本上测试二进制文件
+- [ ] 恢复 macOS 裸二进制文件到 `release`（不含 `.app`）
+- [ ] 恢复 macOS `.app` 应用包（解决打包问题后）
+- [ ] 发布到 AppImageHub
+- [ ] 为 ALT Space 构建 Stapler 包
+
+### 测试
 - [ ] 在 ALT Linux 10 及其他发行版上测试 AppImage
 - [ ] 验证 ALT Linux 10/11 上的 RPM 安装
-- [ ] 为 ALT Space 构建 Stapler 包
-- [ ] 发布到 AppImageHub
+- [ ] 在不同 Windows 版本上测试二进制文件
+- [ ] 在 macOS 26（Tahoe）和 Apple Silicon M3 上测试
+
+### 文档与 CI
+- [x] `board list --json` 解析器的单元测试
+- [ ] `resolveVersion`、`checkUserInGroup` 的单元测试
+- [ ] 多语言发布说明（`docs/release-notes/<tag>/{en,ru,zh}.md`）
+- [ ] 从 `CHANGELOG.md` 自动生成发布说明

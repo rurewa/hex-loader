@@ -247,18 +247,33 @@ Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loade
 
 ## 🛠️ Roadmap
 
+### Features
 - [x] Remember the last selected FQBN
 - [x] Embedded application icon
 - [x] Enlarged FQBN selection field with a border
 - [x] Adaptive light/dark theme
+- [ ] Multilingual UI (i18n: en, ru, zh)
+- [ ] Upload progress bar (optional)
+- [ ] Detect CH340 clones by VID/PID (optional)
+
+### Distribution
 - [x] AppImage build
 - [x] `.deb` packaging
 - [x] `.rpm` packaging
 - [x] Binaries for Linux and Windows
-- [ ] Restore macOS builds in CI (after resolving packaging issues)
-- [ ] Test on macOS 26 (Tahoe) and Apple Silicon M3
-- [ ] Test the binary on various Windows versions
+- [ ] Restore macOS bare binary in `release` (without `.app`)
+- [ ] Restore `.app` bundle for macOS (after resolving packaging issues)
+- [ ] Publish to AppImageHub
+- [ ] Build a Stapler package for ALT Space
+
+### Testing
 - [ ] Test the AppImage on ALT Linux 10 and other distros
 - [ ] Verify RPM installation on ALT Linux 10/11
-- [ ] Build a Stapler package for ALT Space
-- [ ] Publish to AppImageHub
+- [ ] Test the binary on various Windows versions
+- [ ] Test on macOS 26 (Tahoe) and Apple Silicon M3
+
+### Documentation and CI
+- [x] Unit tests for the `board list --json` parser
+- [ ] Unit tests for `resolveVersion`, `checkUserInGroup`
+- [ ] Multilingual release notes (`docs/release-notes/<tag>/{en,ru,zh}.md`)
+- [ ] Automate release notes from `CHANGELOG.md`
