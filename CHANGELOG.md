@@ -1,11 +1,94 @@
 # Changelog
 
-## [0.1.4] - 2026-11-25
-### Fixed
-- Board detection for `arduino-cli` with `detected_ports` format
-- macOS false `dialout` warning
+Все заметные изменения в этом проекте документируются в этом файле.
+
+Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
+проект следует [Semantic Versioning](https://semver.org/lang/ru/).
+
+## [Unreleased]
+
+## [0.1.5] - 2026-12-07
+
 ### Added
-- "Refresh ports" button
-- AppImage build
+- Юнит-тесты для парсера `arduino-cli board list --json` (12 тестов: все три формата ответа, пустой вывод, невалидный JSON, CH340-случай, приоритет `detected_ports`).
+
+### Changed
+- `getAvailableBoards` разделена на чистую `parseBoardListJSON` и тонкую обёртку с `exec` — поведение приложения не изменилось.
+- CI: добавлен шаг `go test -v ./...`, `timeout-minutes` для всех job'ов, `-trimpath` в сборках, закреплён `nfpm@v2.38.0` с кэшем.
+
+### Fixed
+- CI: `overwrite: true` для артефактов в `release` — перезапуск workflow больше не падает с `already_exists`.
+- CI: `CGO_ENABLED: 1` явно в `build-appimage` и `build-packages` — независимость от изменений в образе `ubuntu-latest`.
+
+## [0.1.4] - 2026-11-25
+
+### Added
+- AppImage в релизах.
+- Мультиязычный README: английский (`README.md`), русский (`README.ru.md`), китайский (`README.zh.md`).
+
+### Changed
+- CI: `concurrency` больше не отменяет запуски, инициированные тегом (`cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}`).
+
 ### Removed
-- macOS `.app` build from CI (temporarily)
+- Сборка `.app` под macOS временно убрана из CI (проблемы с упаковкой и обработкой кликов на macOS 26 / Apple Silicon M3).
+
+## [0.1.3] - 2026-11-20
+
+### Added
+- Сборка `.deb` и `.rpm` через nFPM.
+
+### Fixed
+- CI: пути `nfpm package -t` теперь указывают на файл, а не на директорию (`Open dist/: is a directory`).
+- CI: `nfpm-deb.yaml` и `nfpm-rpm.yaml` добавлены в репозиторий.
+
+## [0.1.2] - 2026-11-17
+
+### Fixed
+- **Критично:** возвращено определение плат. Парсер поддерживает форматы `{"detected_ports": [...]}`, `{"boards": [...]}` и массив `[...]`. В `v0.1.0`–`v0.1.1` платы не находились из-за неверной структуры JSON.
+- macOS: убрано ложное предупреждение о группе `dialout` — проверка прав теперь только для Linux.
+- Диалог «Выбор FQBN»: убран невидимый кликабельный артефакт под кнопкой «OK» (`NewCustomWithoutButtons`), уменьшена высота, Enter закрывает диалог.
+- Заголовок и версия выровнены по центру, корректно читаются в светлой теме (`widget.RichText` вместо `canvas.Text`).
+
+### Added
+- Кнопка «🔄 Обновить порты» — перепроверяет список без перезапуска приложения.
+
+### Changed
+- Таймауты для всех вызовов `arduino-cli`: `board list`/`core list` — 15 с, `upload` — 120 с.
+- Отмена загрузки при закрытии окна через `context`.
+- Защита от двойного клика по «Загрузить».
+- Проверка существования HEX-файла перед загрузкой.
+- Валидация FQBN (`vendor:architecture:board`).
+- Обработка ошибки `arduino-cli core list` (раньше игнорировалась).
+
+## [0.1.1] - 2026-11-10
+
+### Fixed
+- В пакеты `.deb` и `.rpm` добавлена зависимость от `arduino-cli`. Теперь пакетный менеджер проверяет наличие CLI при установке.
+
+## [0.1.0] - 2026-11-04
+
+### Added
+- Адаптивная светлая/тёмная тема (фон, текст, обводка кнопок).
+- Встроенная иконка приложения через `//go:embed`.
+- Отображение версии под заголовком.
+- Кастомные кнопки с обводкой и увеличенным шрифтом.
+- Расширенное поле выбора FQBN с контуром.
+- Сохранение последнего выбранного HEX-файла.
+- Первая сборка AppImage (ручная, через `appimagetool`).
+
+### Changed
+- Тема Fyne: убрана тень у диалогов.
+
+## [0.0.2] - 2026-10-20
+
+### Added
+- Инструкция по сборке AppImage.
+
+### Fixed
+- Мелкие правки README и CI.
+
+## [0.0.1] - 2026-10-15
+
+### Added
+- Первый рабочий прототип: выбор HEX, выбор порта, загрузка через `arduino-cli`.
+- GUI на Fyne, сборка под Linux.
