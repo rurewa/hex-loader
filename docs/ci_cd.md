@@ -1,8 +1,8 @@
 # CI/CD
 
-### YAML
+### YML
 
-проверить YAML локально (всегда это делать после пракки `ci.yml`)
+проверить YML локально (всегда это делать после пракки `ci.yml`)
 ```shell
 python3 -c "import yaml,sys; yaml.safe_load(open('.github/workflows/ci.yml'))" && echo OK
 ```
@@ -54,6 +54,25 @@ git push --delete origin v0.0.1
 
 #### Шаг 1. Подготовить изменения и запушить в `main`
 
+Мой хук для коммита `.git/hooks/pre-commit`:
+```shell
+#!/bin/sh
+if ! command -v go >/dev/null 2>&1; then
+    echo "pre-commit: go не найден. Коммитьте из distrobox:" >&2
+    echo "  distrobox enter hex-loader && cd ~/hex-loader && git commit ..." >&2
+    exit 1
+fi
+
+GOFMT="$(go env GOROOT)/bin/gofmt"
+UNFORMATTED=$("$GOFMT" -l .)
+if [ -n "$UNFORMATTED" ]; then
+    "$GOFMT" -w .
+    git add $UNFORMATTED
+    echo "style: auto-format before commit"
+fi
+
+```
+Коммит делать из контейнера Distrobox!
 ```bash
 git add .
 git commit -m "feat: adaptive theme support"
