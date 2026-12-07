@@ -1,6 +1,26 @@
+# Бинарники сборки
 /hex-loader
+/hexloader
 /hex-loader-*
-.env
+/dist/
+*.AppImage
+*.deb
+*.rpm
+
+# Go
+*.test
+*.out
+
+# IDE
 .idea/
 .vscode/
 *.iml
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Локальные артефакты
+/pkg/
+/hexloader.AppDir/
