@@ -264,6 +264,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [ ] Возврат `.app` для macOS (после решения проблем с упаковкой)
 - [ ] Публикация в AppImageHub
 - [ ] Сборка пакета Stapler для ALT Space
+- [ ] fyne demo
 
 ### Тестирование
 - [ ] Тестирование AppImage в ALT Linux 10 и других дистрибутивах
