@@ -1,94 +1,114 @@
 # Changelog
 
-Все заметные изменения в этом проекте документируются в этом файле.
+All notable changes to this project are documented in this file.
 
-Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
-проект следует [Semantic Versioning](https://semver.org/lang/ru/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.1.5] - 2026-12-07
+### Added
+- `CHANGELOG.md` for documenting release history.
+- Release notes per version in `docs/release-notes/<tag>/{en,ru,zh}.md`.
+
+## [0.1.5] - 2026-12-14
+
+Patch release: internal refactoring and unit tests. No user-facing behavior changes.
 
 ### Added
-- Юнит-тесты для парсера `arduino-cli board list --json` (12 тестов: все три формата ответа, пустой вывод, невалидный JSON, CH340-случай, приоритет `detected_ports`).
+- Unit tests for the `arduino-cli board list --json` parser (12 tests): all three response formats (`detected_ports`, `boards`, array), empty output, invalid JSON, empty `address`, real CH340 output, `detected_ports` precedence over `boards`.
 
 ### Changed
-- `getAvailableBoards` разделена на чистую `parseBoardListJSON` и тонкую обёртку с `exec` — поведение приложения не изменилось.
-- CI: добавлен шаг `go test -v ./...`, `timeout-minutes` для всех job'ов, `-trimpath` в сборках, закреплён `nfpm@v2.38.0` с кэшем.
+- `getAvailableBoards` split into pure `parseBoardListJSON` and a thin `exec` wrapper. Application behavior is unchanged.
+- CI: added `go test -v ./...` step to the `test` job.
+- CI: `timeout-minutes` (20–30) for all jobs — hang protection.
+- CI: `-trimpath` in builds — reproducible binaries.
+- CI: pinned `nfpm@v2.38.0`, added binary cache.
 
 ### Fixed
-- CI: `overwrite: true` для артефактов в `release` — перезапуск workflow больше не падает с `already_exists`.
-- CI: `CGO_ENABLED: 1` явно в `build-appimage` и `build-packages` — независимость от изменений в образе `ubuntu-latest`.
+- CI: `overwrite: true` for release artifacts — workflow re-runs no longer fail with `already_exists`.
+- CI: explicit `CGO_ENABLED: 1` in `build-appimage` and `build-packages` — independence from `ubuntu-latest` image changes.
 
 ## [0.1.4] - 2026-11-25
 
 ### Added
-- AppImage в релизах.
-- Мультиязычный README: английский (`README.md`), русский (`README.ru.md`), китайский (`README.zh.md`).
+- AppImage in GitHub Releases.
+- Multilingual README: English (`README.md`), Russian (`README.ru.md`), Chinese (`README.zh.md`).
 
 ### Changed
-- CI: `concurrency` больше не отменяет запуски, инициированные тегом (`cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}`).
+- CI: `concurrency` no longer cancels tag-triggered runs (`cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}`).
 
 ### Removed
-- Сборка `.app` под macOS временно убрана из CI (проблемы с упаковкой и обработкой кликов на macOS 26 / Apple Silicon M3).
+- macOS build temporarily removed from CI (issues with `.app` packaging and click handling on macOS 26 / Apple Silicon M3).
 
 ## [0.1.3] - 2026-11-20
 
 ### Added
-- Сборка `.deb` и `.rpm` через nFPM.
+- `.deb` and `.rpm` packaging via [nFPM](https://nfpm.goreleaser.com/).
 
 ### Fixed
-- CI: пути `nfpm package -t` теперь указывают на файл, а не на директорию (`Open dist/: is a directory`).
-- CI: `nfpm-deb.yaml` и `nfpm-rpm.yaml` добавлены в репозиторий.
+- CI: `nfpm package -t` paths now point to a file, not a directory (`Open dist/: is a directory` error).
+- CI: `nfpm-deb.yaml` and `nfpm-rpm.yaml` added to the repository.
 
 ## [0.1.2] - 2026-11-17
 
 ### Fixed
-- **Критично:** возвращено определение плат. Парсер поддерживает форматы `{"detected_ports": [...]}`, `{"boards": [...]}` и массив `[...]`. В `v0.1.0`–`v0.1.1` платы не находились из-за неверной структуры JSON.
-- macOS: убрано ложное предупреждение о группе `dialout` — проверка прав теперь только для Linux.
-- Диалог «Выбор FQBN»: убран невидимый кликабельный артефакт под кнопкой «OK» (`NewCustomWithoutButtons`), уменьшена высота, Enter закрывает диалог.
-- Заголовок и версия выровнены по центру, корректно читаются в светлой теме (`widget.RichText` вместо `canvas.Text`).
+- **Critical:** restored board detection. Parser supports `{"detected_ports": [...]}`, `{"boards": [...]}`, and array `[...]` formats. Boards were not detected in `v0.1.0`–`v0.1.1` due to incorrect JSON structure.
+- macOS: removed false `dialout` group warning — permission check is now Linux-only.
+- "Select FQBN" dialog: removed invisible clickable artifact under the "OK" button (`NewCustomWithoutButtons`), reduced height, Enter closes the dialog.
+- Title and version centered and readable in light theme (`widget.RichText` instead of `canvas.Text`).
 
 ### Added
-- Кнопка «🔄 Обновить порты» — перепроверяет список без перезапуска приложения.
+- "🔄 Refresh ports" button — re-checks the port list without restarting the app.
 
 ### Changed
-- Таймауты для всех вызовов `arduino-cli`: `board list`/`core list` — 15 с, `upload` — 120 с.
-- Отмена загрузки при закрытии окна через `context`.
-- Защита от двойного клика по «Загрузить».
-- Проверка существования HEX-файла перед загрузкой.
-- Валидация FQBN (`vendor:architecture:board`).
-- Обработка ошибки `arduino-cli core list` (раньше игнорировалась).
+- Timeouts for all `arduino-cli` calls: `board list`/`core list` — 15 s, `upload` — 120 s.
+- Cancel upload on window close via `context`.
+- Double-click protection for "Upload".
+- HEX file existence check before upload.
+- FQBN validation (`vendor:architecture:board`).
+- Error handling for `arduino-cli core list` (was ignored before).
 
 ## [0.1.1] - 2026-11-10
 
 ### Fixed
-- В пакеты `.deb` и `.rpm` добавлена зависимость от `arduino-cli`. Теперь пакетный менеджер проверяет наличие CLI при установке.
+- Added `arduino-cli` dependency to `.deb` and `.rpm` packages. Package manager now checks CLI presence during installation.
 
 ## [0.1.0] - 2026-11-04
 
 ### Added
-- Адаптивная светлая/тёмная тема (фон, текст, обводка кнопок).
-- Встроенная иконка приложения через `//go:embed`.
-- Отображение версии под заголовком.
-- Кастомные кнопки с обводкой и увеличенным шрифтом.
-- Расширенное поле выбора FQBN с контуром.
-- Сохранение последнего выбранного HEX-файла.
-- Первая сборка AppImage (ручная, через `appimagetool`).
+- Adaptive light/dark theme (background, text, button borders).
+- Embedded app icon via `//go:embed`.
+- Version display under the title (`-X main.version=...`).
+- Custom buttons with border and larger font.
+- Enlarged FQBN selection field with a border.
+- Last selected HEX file persistence.
+- First AppImage build (manual, via `appimagetool`).
 
 ### Changed
-- Тема Fyne: убрана тень у диалогов.
+- Fyne theme: removed dialog shadow.
 
 ## [0.0.2] - 2026-10-20
 
 ### Added
-- Инструкция по сборке AppImage.
+- AppImage build instructions in README.
 
 ### Fixed
-- Мелкие правки README и CI.
+- Minor README and CI fixes.
 
 ## [0.0.1] - 2026-10-15
 
 ### Added
-- Первый рабочий прототип: выбор HEX, выбор порта, загрузка через `arduino-cli`.
-- GUI на Fyne, сборка под Linux.
+- First working prototype: select HEX, select port, upload via `arduino-cli`.
+- Fyne GUI, Linux build.
+- GitHub Actions CI (gofmt, go vet, smoke-build).
+
+[Unreleased]: https://github.com/rurewa/hex-loader/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/rurewa/hex-loader/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/rurewa/hex-loader/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/rurewa/hex-loader/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/rurewa/hex-loader/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/rurewa/hex-loader/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/rurewa/hex-loader/compare/v0.0.2...v0.1.0
+[0.0.2]: https://github.com/rurewa/hex-loader/compare/v0.0.1...v0.0.2
+[0.0.1]: https://github.com/rurewa/hex-loader/releases/tag/v0.0.1

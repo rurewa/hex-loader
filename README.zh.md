@@ -252,7 +252,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [x] 嵌入应用图标
 - [x] 带边框的加高 FQBN 选择框
 - [x] 自适应明暗主题
-- [ ] 多语言界面（i18n：en、ru、zh）
+- [ ] **界面国际化：俄语（当前）+ 英语 + 中文**
 - [ ] 上传进度条（可选）
 - [ ] 按 VID/PID 识别 CH340 克隆板（可选）
 
@@ -277,3 +277,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [ ] `resolveVersion`、`checkUserInGroup` 的单元测试
 - [ ] 多语言发布说明（`docs/release-notes/<tag>/{en,ru,zh}.md`）
 - [ ] 从 `CHANGELOG.md` 自动生成发布说明
+
+---
+
+有一个想法或发现一个错误？ 发送拉取请求。

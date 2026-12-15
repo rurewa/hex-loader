@@ -251,7 +251,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [x] Встроенная иконка в окне приложения
 - [x] Расширенное поле выбора FQBN с контуром
 - [x] Адаптивная светлая/тёмная тема
-- [ ] Многоязычный интерфейс (i18n: en, ru, zh)
+- [ ] **Интернационализация интерфейса: русский (текущий) + английский + китайский**
 - [ ] Прогресс-бар загрузки (опционально)
 - [ ] Определение CH340-клонов по VID/PID (опционально)
 
@@ -264,7 +264,6 @@ arduino-cli board list --json --discovery-timeout 5s
 - [ ] Возврат `.app` для macOS (после решения проблем с упаковкой)
 - [ ] Публикация в AppImageHub
 - [ ] Сборка пакета Stapler для ALT Space
-- [ ] fyne demo
 
 ### Тестирование
 - [ ] Тестирование AppImage в ALT Linux 10 и других дистрибутивах
@@ -277,3 +276,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [ ] Юнит-тесты для `resolveVersion`, `checkUserInGroup`
 - [ ] Многоязычные описания релизов (`docs/release-notes/<tag>/{en,ru,zh}.md`)
 - [ ] Автоматизация описаний релизов из `CHANGELOG.md`
+
+---
+
+У вас есть идея или вы нашли ошибку? Отправьте Pull Request.

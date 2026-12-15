@@ -252,7 +252,7 @@ Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loade
 - [x] Embedded application icon
 - [x] Enlarged FQBN selection field with a border
 - [x] Adaptive light/dark theme
-- [ ] Multilingual UI (i18n: en, ru, zh)
+- [ ] **UI internationalization: Russian (current) + English + Chinese**
 - [ ] Upload progress bar (optional)
 - [ ] Detect CH340 clones by VID/PID (optional)
 
@@ -277,3 +277,7 @@ Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loade
 - [ ] Unit tests for `resolveVersion`, `checkUserInGroup`
 - [ ] Multilingual release notes (`docs/release-notes/<tag>/{en,ru,zh}.md`)
 - [ ] Automate release notes from `CHANGELOG.md`
+
+---
+
+Have an idea or found a bug? Send a Pull Request.
