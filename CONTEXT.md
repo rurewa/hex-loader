@@ -28,8 +28,9 @@ GUI HEX file uploader for Arduino boards. Select HEX file → select port → up
 - **v0.2.0 released** with: i18n (en/ru/zh), CH340 clone detection, auto-suggest FQBN, CI hardening, translation coverage tests
 - **All docs synced** with v0.2.0 (CHANGELOG, READMEs, roadmap)
 - **CI automation** for multi-language release notes (publish-notes job)
-- **Last commit:** `3ee2b32` — updated dark theme screenshot
+- **Last commit:** `72cfcfa` — add /finish-session command for session cleanup
 - **Branch:** `main` is up to date, `dev` merged
+- **Session management:** /finish-session command in `.gigacode_vsc/command/`
 
 ## CH340 Detection (v0.2.0 feature)
 - Detects CH340/CH340G/CH340R by VID/PID from `arduino-cli board list --json`
