@@ -20,6 +20,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -34,31 +35,30 @@ const sizeVersionText fyne.ThemeSizeName = "versionText"
 
 // Таймауты для вызовов arduino-cli.
 const (
-	timeoutQuick  = 15 * time.Second  // board list, core list
-	timeoutUpload = 120 * time.Second // upload (большие прошивки на ESP32)
+	timeoutQuick  = 15 * time.Second
+	timeoutUpload = 120 * time.Second
 )
 
 // BoardInfo хранит информацию о подключенной плате
 type BoardInfo struct {
-	Port string
-	FQBN string
+	Port    string
+	FQBN    string
+	IsCH340 bool // true, если порт определен как CH340-клон
 }
 
 // boardEntry — один элемент в ответе `arduino-cli board list --json`.
-// Используется и для {"detected_ports": [...]}, и для {"boards": [...]},
-// и для старого формата-массива [...] — поля совпадают.
 type boardEntry struct {
 	MatchingBoards []struct {
 		Name string `json:"name"`
 		FQBN string `json:"fqbn"`
 	} `json:"matching_boards"`
 	Port struct {
-		Address string `json:"address"`
+		Address    string            `json:"address"`
+		Properties map[string]string `json:"properties"`
 	} `json:"port"`
 }
 
-// myTheme — кастомная тема: увеличенный текст, убранная тень,
-// адаптивные цвета из системной темы.
+// myTheme — кастомная тема.
 type myTheme struct {
 	fyne.Theme
 }
@@ -173,22 +173,28 @@ func (r *buttonRenderer) Objects() []fyne.CanvasObject {
 
 func (r *buttonRenderer) Destroy() {}
 
-// showCustomInformation — кастомный информационный диалог с кнопкой с обводкой.
-// Используем NewCustomWithoutButtons, чтобы Fyne не добавлял невидимую
-// dismiss-кнопку под контентом.
+// showCustomInformation — кастомный информационный диалог с кнопками
+// «📋 Copy» (копирует сообщение в буфер обмена) и «OK» (закрывает диалог).
+// Используется для всех информационных и ошибочных диалогов.
 func showCustomInformation(title, message string, w fyne.Window) {
 	label := widget.NewLabel(message)
 	label.Wrapping = fyne.TextWrapWord
 
 	var d *dialog.CustomDialog
 
+	copyBtn := newButtonWithBorder(lang.L("📋 Copy"), func() {
+		w.Clipboard().SetContent(message)
+	})
+
+	okBtn := newButtonWithBorder(lang.L("OK"), func() {
+		if d != nil {
+			d.Hide()
+		}
+	})
+
 	d = dialog.NewCustomWithoutButtons(title, container.NewVBox(
 		label,
-		container.NewCenter(newButtonWithBorder("OK", func() {
-			if d != nil {
-				d.Hide()
-			}
-		})),
+		container.NewCenter(container.NewHBox(copyBtn, okBtn)),
 	), w)
 	d.Resize(fyne.NewSize(500, 250))
 	d.Show()
@@ -201,9 +207,6 @@ func checkArduinoCLI() error {
 }
 
 // checkUserInGroup проверяет, состоит ли текущий пользователь в указанной группе.
-// Группы dialout/uucp существуют только в Linux. На macOS и Windows права
-// на последовательные порты работают иначе, поэтому проверка там не имеет смысла
-// и не должна показывать ложное предупреждение.
 func checkUserInGroup(groupName string) (bool, error) {
 	if runtime.GOOS != "linux" {
 		return false, nil
@@ -231,8 +234,7 @@ func checkUserInGroup(groupName string) (bool, error) {
 	return false, nil
 }
 
-// resolveVersion возвращает версию для отображения: из -ldflags, либо из build info,
-// либо "dev" для локальной сборки.
+// resolveVersion возвращает версию для отображения.
 func resolveVersion() string {
 	if version != "" && version != "dev" {
 		return version
@@ -246,38 +248,45 @@ func resolveVersion() string {
 }
 
 // showPermissionWarning показывает предупреждение о правах.
-// NewCustomWithoutButtons — чтобы не было невидимой dismiss-кнопки.
+// Есть кнопка «📋 Copy» — можно скопировать текст с командой sudo.
 func showPermissionWarning(w fyne.Window) {
 	var d *dialog.CustomDialog
 
-	label := widget.NewLabel(
-		"⚠️ У вас нет прав для работы с последовательными портами.\n\n" +
-			"Чтобы Hex Loader мог определять и прошивать платы,\n" +
-			"добавьте пользователя в группу dialout:\n\n" +
+	message := lang.L(
+		"⚠️ You don't have permission to access serial ports.\n\n" +
+			"To let Hex Loader detect and flash boards,\n" +
+			"add your user to the dialout group:\n\n" +
 			"  sudo usermod -a -G dialout $USER\n\n" +
-			"После этого выйдите из системы и зайдите заново.\n\n" +
-			"Вы всё равно можете использовать программу,\n" +
-			"но порты могут не определяться.",
+			"After that, log out and log back in.\n\n" +
+			"You can still use the app,\n" +
+			"but ports may not be detected.",
 	)
+	label := widget.NewLabel(message)
+	label.Wrapping = fyne.TextWrapWord
 
-	btnOk := newButtonWithBorder("Понятно", func() {
+	copyBtn := newButtonWithBorder(lang.L("📋 Copy"), func() {
+		w.Clipboard().SetContent(message)
+	})
+
+	btnOk := newButtonWithBorder(lang.L("Got it"), func() {
 		if d != nil {
 			d.Hide()
 		}
 	})
 
-	content := container.NewVBox(label, btnOk)
-	d = dialog.NewCustomWithoutButtons("Внимание", content, w)
+	content := container.NewVBox(
+		label,
+		container.NewCenter(container.NewHBox(copyBtn, btnOk)),
+	)
+	d = dialog.NewCustomWithoutButtons(lang.L("Attention"), content, w)
 	d.Resize(fyne.NewSize(500, 300))
 	d.Show()
 }
 
 // uploadWithProgress выполняет загрузку с отображением статуса.
-// Использует context, чтобы загрузку можно было прервать при закрытии окна.
 func uploadWithProgress(ctx context.Context, hexPath, portPath, fqbn string, statusLabel *widget.Label) error {
-	// DoAndWait гарантирует, что UI обновится до блокирующего вызова cmd.Run().
 	fyne.DoAndWait(func() {
-		statusLabel.SetText("⏳ Подождите, идёт загрузка...")
+		statusLabel.SetText(lang.L("⏳ Please wait, uploading..."))
 		statusLabel.Refresh()
 	})
 
@@ -298,27 +307,28 @@ func uploadWithProgress(ctx context.Context, hexPath, portPath, fqbn string, sta
 	if err != nil {
 		if uploadCtx.Err() == context.DeadlineExceeded {
 			fyne.Do(func() {
-				statusLabel.SetText("❌ Таймаут загрузки")
+				statusLabel.SetText(lang.L("❌ Upload timeout"))
 				statusLabel.Refresh()
 			})
-			return fmt.Errorf("таймаут загрузки (%s)", timeoutUpload)
+			return fmt.Errorf(lang.L("upload timeout (%s)"), timeoutUpload)
 		}
 		if uploadCtx.Err() == context.Canceled {
 			fyne.Do(func() {
-				statusLabel.SetText("❌ Загрузка отменена")
+				statusLabel.SetText(lang.L("❌ Upload canceled"))
 				statusLabel.Refresh()
 			})
+			// Не переводим: строка используется как sentinel в main().
 			return fmt.Errorf("загрузка отменена")
 		}
 		fyne.Do(func() {
-			statusLabel.SetText("❌ Ошибка загрузки")
+			statusLabel.SetText(lang.L("❌ Upload failed"))
 			statusLabel.Refresh()
 		})
-		return fmt.Errorf("ошибка загрузки: %v: %s", err, stderr.String())
+		return fmt.Errorf(lang.L("upload error: %v: %s"), err, stderr.String())
 	}
 
 	fyne.Do(func() {
-		statusLabel.SetText("✅ Загрузка успешно завершена!")
+		statusLabel.SetText(lang.L("✅ Upload completed successfully!"))
 		statusLabel.Refresh()
 	})
 	return nil
@@ -328,16 +338,18 @@ func main() {
 	a := app.NewWithID("com.example.hexloader")
 	a.Settings().SetTheme(&myTheme{theme.DefaultTheme()})
 
-	w := a.NewWindow("Загрузчик HEX в Arduino")
+	// Загружаем переводы из embed.FS. Язык выбирается по системной локали.
+	if err := lang.AddTranslationsFS(assets.Translations, "translations"); err != nil {
+		fyne.LogError("failed to load translations", err)
+	}
+
+	w := a.NewWindow(lang.L("HEX Loader for Arduino"))
 	w.Resize(fyne.NewSize(700, 540))
 
 	var hexPath string
 	var portPath string
 	var fqbn string
 
-	// appCtx — отменяется при закрытии окна.
-	// От него наследуются контексты для board list и upload,
-	// поэтому закрытие окна прерывает и текущую загрузку, и discovery.
 	appCtx, cancelApp := context.WithCancel(context.Background())
 	defer cancelApp()
 
@@ -351,13 +363,13 @@ func main() {
 		hexPath = lastHexPath
 	}
 
-	hexLabel := widget.NewLabel("Файл не выбран")
+	hexLabel := widget.NewLabel(lang.L("No file selected"))
 	if hexPath != "" {
 		hexLabel.SetText(hexPath)
 	}
 
-	portLabel := widget.NewLabel("Порт не выбран")
-	statusLabel := widget.NewLabel("Готов к работе")
+	portLabel := widget.NewLabel(lang.L("No port selected"))
+	statusLabel := widget.NewLabel(lang.L("Ready"))
 
 	// --- ИКОНКА В ИНТЕРФЕЙСЕ ---
 	iconResource := fyne.NewStaticResource("hex-loader.png", assets.IconPNG)
@@ -367,9 +379,8 @@ func main() {
 	iconImage.Resize(fyne.NewSize(64, 64))
 	iconImage.Refresh()
 
-	// Заголовок и версия — через widget.RichText с Alignment: Center.
 	title := widget.NewRichText(&widget.TextSegment{
-		Text: "Загрузчик HEX файлов в Arduino",
+		Text: lang.L("HEX File Loader for Arduino"),
 		Style: widget.RichTextStyle{
 			SizeName:  theme.SizeNameHeadingText,
 			TextStyle: fyne.TextStyle{Bold: true},
@@ -379,7 +390,7 @@ func main() {
 	title.Wrapping = fyne.TextWrapWord
 
 	versionLabel := widget.NewRichText(&widget.TextSegment{
-		Text: "Версия: " + resolveVersion(),
+		Text: lang.L("Version: ") + resolveVersion(),
 		Style: widget.RichTextStyle{
 			SizeName:  sizeVersionText,
 			Alignment: fyne.TextAlignCenter,
@@ -393,11 +404,11 @@ func main() {
 		versionLabel,
 	)
 
-	btnSelectHex := newButtonWithBorder("📂 Выбрать HEX", func() {
+	btnSelectHex := newButtonWithBorder(lang.L("📂 Select HEX"), func() {
 		fileFilter := storage.NewExtensionFileFilter([]string{".hex"})
 		fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
 			if err != nil {
-				dialog.ShowError(err, w)
+				showCustomInformation(lang.L("Error"), err.Error(), w)
 				return
 			}
 			if reader == nil {
@@ -406,7 +417,7 @@ func main() {
 			defer reader.Close()
 			hexPath = reader.URI().Path()
 			hexLabel.SetText(hexPath)
-			statusLabel.SetText("HEX файл выбран")
+			statusLabel.SetText(lang.L("HEX file selected"))
 
 			prefs.SetString("lastHexPath", hexPath)
 		}, w)
@@ -414,7 +425,6 @@ func main() {
 		fileDialog.Show()
 	})
 
-	// showPortChooser открывает диалог выбора платы из готового списка.
 	showPortChooser := func(boards []BoardInfo) {
 		if len(boards) == 1 {
 			selectBoard(boards[0], &portPath, &fqbn, portLabel, statusLabel, w)
@@ -427,7 +437,7 @@ func main() {
 			if b.FQBN != "" && strings.Count(b.FQBN, ":") >= 2 {
 				label += " (" + b.FQBN + ")"
 			} else {
-				label += " (тип не определён)"
+				label += " (" + lang.L("type not detected") + ")"
 			}
 			items[i] = label
 		}
@@ -440,41 +450,39 @@ func main() {
 				}
 			}
 		})
-		dialog.ShowCustom("Выберите плату", "OK", selected, w)
+		dialog.ShowCustom(lang.L("Select board"), lang.L("OK"), selected, w)
 	}
 
-	btnSelectPort := newButtonWithBorder("🔌 Выбрать порт", func() {
+	btnSelectPort := newButtonWithBorder(lang.L("🔌 Select port"), func() {
 		boards, err := getAvailableBoards(appCtx)
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("не удалось получить список плат: %v", err), w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("failed to get board list: %v"), err), w)
 			return
 		}
 		if len(boards) == 0 {
-			showCustomInformation("Нет плат", "Подключенные Arduino платы не найдены.", w)
+			showCustomInformation(lang.L("No boards"), lang.L("No connected Arduino boards found."), w)
 			return
 		}
 		showPortChooser(boards)
 	})
 
-	// btnRefreshPorts — перепроверяет список портов.
-	// Если текущий порт всё ещё подключён — оставляет его.
-	// Если исчез — сбрасывает выбор или предлагает выбрать заново.
-	btnRefreshPorts := newButtonWithBorder("🔄 Обновить порты", func() {
+	btnRefreshPorts := newButtonWithBorder(lang.L("🔄 Refresh ports"), func() {
 		boards, err := getAvailableBoards(appCtx)
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("не удалось получить список плат: %v", err), w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("failed to get board list: %v"), err), w)
 			return
 		}
 
 		if len(boards) == 0 {
 			portPath = ""
 			fqbn = ""
-			portLabel.SetText("Порт не выбран")
-			statusLabel.SetText("Платы не найдены")
+			portLabel.SetText(lang.L("No port selected"))
+			statusLabel.SetText(lang.L("No boards found"))
 			return
 		}
 
-		// Проверяем, есть ли текущий выбранный порт в списке.
 		currentPortPresent := false
 		if portPath != "" {
 			for _, b := range boards {
@@ -486,41 +494,39 @@ func main() {
 		}
 
 		if currentPortPresent {
-			statusLabel.SetText("Порты обновлены. Порт " + portPath + " на месте.")
+			statusLabel.SetText(fmt.Sprintf(lang.L("Ports refreshed. Port %s is still present."), portPath))
 			return
 		}
 
-		// Текущий порт исчез или ещё не выбран — предлагаем выбрать.
 		if len(boards) == 1 {
 			selectBoard(boards[0], &portPath, &fqbn, portLabel, statusLabel, w)
-			statusLabel.SetText("Порты обновлены. Выбран " + boards[0].Port)
+			statusLabel.SetText(fmt.Sprintf(lang.L("Ports refreshed. Selected %s"), boards[0].Port))
 			return
 		}
 		showPortChooser(boards)
 	})
 
-	btnUpload := newButtonWithBorder("⬆️ Загрузить", func() {
+	btnUpload := newButtonWithBorder(lang.L("⬆️ Upload"), func() {
 		uploadMu.Lock()
 		if isUploading {
 			uploadMu.Unlock()
-			showCustomInformation("Подождите", "Загрузка уже выполняется.", w)
+			showCustomInformation(lang.L("Please wait"), lang.L("Upload already in progress."), w)
 			return
 		}
 		uploadMu.Unlock()
 
 		if hexPath == "" {
-			showCustomInformation("Ошибка", "Сначала выберите HEX файл.", w)
+			showCustomInformation(lang.L("Error"), lang.L("Select a HEX file first."), w)
 			return
 		}
 		if portPath == "" {
-			showCustomInformation("Ошибка", "Сначала выберите порт.", w)
+			showCustomInformation(lang.L("Error"), lang.L("Select a port first."), w)
 			return
 		}
 
-		// Проверяем, что HEX-файл всё ещё существует (мог быть удалён после выбора).
 		if _, err := os.Stat(hexPath); err != nil {
-			showCustomInformation("Ошибка",
-				"HEX-файл не найден по пути:\n"+hexPath+"\n\nВозможно, он был перемещён или удалён. Выберите файл заново.", w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("HEX file not found at path:\n%s\n\nIt may have been moved or deleted. Select the file again."), hexPath), w)
 			return
 		}
 
@@ -531,14 +537,12 @@ func main() {
 			}
 		}
 
-		// Валидация FQBN: хотя бы два двоеточия (vendor:arch:board).
 		if strings.Count(fqbn, ":") < 2 {
-			showCustomInformation("Ошибка",
-				"Некорректный FQBN: \""+fqbn+"\".\n\nОжидается формат vendor:architecture:board, например arduino:avr:uno.", w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("Invalid FQBN: \"%s\".\n\nExpected format vendor:architecture:board, e.g. arduino:avr:uno."), fqbn), w)
 			return
 		}
 
-		// Проверяем, установлено ли ядро.
 		coreName := strings.Split(fqbn, ":")[0] + ":" + strings.Split(fqbn, ":")[1]
 		coreCtx, cancelCore := context.WithTimeout(appCtx, timeoutQuick)
 		defer cancelCore()
@@ -547,15 +551,17 @@ func main() {
 		cmd.Stdout = &out
 		if err := cmd.Run(); err != nil {
 			if coreCtx.Err() == context.DeadlineExceeded {
-				showCustomInformation("Ошибка", "Команда `arduino-cli core list` не ответила за "+timeoutQuick.String()+".", w)
+				showCustomInformation(lang.L("Error"),
+					fmt.Sprintf(lang.L("Command `arduino-cli core list` did not respond within %s."), timeoutQuick.String()), w)
 				return
 			}
-			showCustomInformation("Ошибка", "Не удалось получить список ядер: "+err.Error(), w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("Failed to get core list: %s"), err.Error()), w)
 			return
 		}
 		if !strings.Contains(out.String(), coreName) {
-			showCustomInformation("Ошибка",
-				"Ядро "+coreName+" не установлено.\n\nУстановите его через `arduino-cli core install "+coreName+"` или скопируйте папку packages.", w)
+			showCustomInformation(lang.L("Error"),
+				fmt.Sprintf(lang.L("Core %s is not installed.\n\nInstall it via `arduino-cli core install %s` or copy the packages folder."), coreName, coreName), w)
 			return
 		}
 
@@ -570,8 +576,6 @@ func main() {
 				uploadMu.Unlock()
 			}()
 
-			// Отдельный контекст загрузки, производный от appCtx.
-			// Закрытие окна отменит appCtx → отменится и uploadCtx.
 			uploadCtx, cancelUpload := context.WithCancel(appCtx)
 			defer cancelUpload()
 
@@ -581,7 +585,8 @@ func main() {
 					return
 				}
 				fyne.Do(func() {
-					dialog.ShowError(fmt.Errorf("ошибка загрузки: %v", err), w)
+					showCustomInformation(lang.L("Error"),
+						fmt.Sprintf(lang.L("upload error: %v"), err), w)
 				})
 			}
 		}()
@@ -592,10 +597,9 @@ func main() {
 		btnSelectPort.Disable()
 		btnRefreshPorts.Disable()
 		btnUpload.Disable()
-		statusLabel.SetText("❌ arduino-cli не найден")
+		statusLabel.SetText(lang.L("❌ arduino-cli not found"))
 	}
 
-	// Проверка прав на порты — только в Linux. На macOS/Windows групп dialout/uucp нет.
 	if runtime.GOOS == "linux" {
 		inDialout, _ := checkUserInGroup("dialout")
 		inUucp, _ := checkUserInGroup("uucp")
@@ -604,11 +608,10 @@ func main() {
 				time.Sleep(500 * time.Millisecond)
 				showPermissionWarning(w)
 			}()
-			statusLabel.SetText("⚠️ Нет прав на доступ к портам (нужна группа dialout)")
+			statusLabel.SetText(lang.L("⚠️ No permission to access ports (dialout group required)"))
 		}
 	}
 
-	// Закрытие окна: отменяем appCtx (а с ним — текущую загрузку и discovery).
 	w.SetCloseIntercept(func() {
 		cancelApp()
 		w.Close()
@@ -633,17 +636,23 @@ func selectBoard(board BoardInfo, portPath *string, fqbn *string, portLabel *wid
 	portLabel.SetText(board.Port)
 	if board.FQBN != "" && strings.Count(board.FQBN, ":") >= 2 {
 		*fqbn = board.FQBN
-		portLabel.SetText(board.Port + " (" + board.FQBN + ")")
-		statusLabel.SetText("Порт выбран: " + board.Port + " (" + board.FQBN + ")")
+		portLabel.SetText(fmt.Sprintf("%s (%s)", board.Port, board.FQBN))
+		statusLabel.SetText(fmt.Sprintf(lang.L("Port selected: %s (%s)"), board.Port, board.FQBN))
+	} else if board.IsCH340 && *fqbn == "" {
+		// CH340-клон: автоматически предлагаем FQBN для Nano (old bootloader)
+		suggestedFQBN := "arduino:avr:nano:cpu=atmega328old"
+		*fqbn = suggestedFQBN
+		portLabel.SetText(fmt.Sprintf("%s (%s)", board.Port, suggestedFQBN))
+		statusLabel.SetText(fmt.Sprintf(lang.L("CH340 clone detected. Auto-selected FQBN: %s"), suggestedFQBN))
 	} else {
-		statusLabel.SetText("Тип платы не определён. Выберите FQBN.")
+		statusLabel.SetText(lang.L("Board type not detected. Select FQBN."))
 		showFQBNInputDialog(w, fqbn, statusLabel)
 		if *fqbn != "" {
-			portLabel.SetText(board.Port + " (" + *fqbn + ")")
-			statusLabel.SetText("Порт выбран: " + board.Port + " (" + *fqbn + ")")
+			portLabel.SetText(fmt.Sprintf("%s (%s)", board.Port, *fqbn))
+			statusLabel.SetText(fmt.Sprintf(lang.L("Port selected: %s (%s)"), board.Port, *fqbn))
 		} else {
-			portLabel.SetText(board.Port + " (тип не выбран)")
-			statusLabel.SetText("FQBN не выбран")
+			portLabel.SetText(board.Port + lang.L(" (type not selected)"))
+			statusLabel.SetText(lang.L("FQBN not selected"))
 		}
 	}
 }
@@ -652,18 +661,18 @@ func showFQBNInputDialog(w fyne.Window, fqbn *string, statusLabel *widget.Label)
 	commonFQBNs := []string{
 		"arduino:avr:uno",
 		"arduino:avr:nano",
+		"arduino:avr:nano:cpu=atmega328old",
 		"arduino:avr:mega",
 		"arduino:avr:leonardo",
 		"esp32:esp32:esp32",
 		"esp8266:esp8266:generic",
 	}
 
-	// dialogObj объявлен до entry, чтобы OnSubmitted мог его закрыть.
 	var dialogObj *dialog.CustomDialog
 
 	selectWidget := widget.NewSelect(commonFQBNs, func(s string) {
 		*fqbn = s
-		statusLabel.SetText("FQBN выбран: " + s)
+		statusLabel.SetText(fmt.Sprintf(lang.L("FQBN selected: %s"), s))
 	})
 
 	border := canvas.NewRectangle(color.Transparent)
@@ -676,25 +685,25 @@ func showFQBNInputDialog(w fyne.Window, fqbn *string, statusLabel *widget.Label)
 	selectWrapper.Resize(fyne.NewSize(600, 80))
 
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("Или введите свой FQBN вручную")
+	entry.SetPlaceHolder(lang.L("Or enter your FQBN manually"))
 	entry.OnSubmitted = func(s string) {
 		if s != "" {
 			*fqbn = s
-			statusLabel.SetText("FQBN введён: " + s)
+			statusLabel.SetText(fmt.Sprintf(lang.L("FQBN entered: %s"), s))
 			if dialogObj != nil {
 				dialogObj.Hide()
 			}
 		}
 	}
 
-	okButton := newButtonWithBorder("✅ OK", func() {
+	okButton := newButtonWithBorder(lang.L("✅ OK"), func() {
 		if *fqbn == "" && entry.Text != "" {
 			*fqbn = entry.Text
-			statusLabel.SetText("FQBN выбран: " + *fqbn)
+			statusLabel.SetText(fmt.Sprintf(lang.L("FQBN selected: %s"), *fqbn))
 		}
 		if *fqbn == "" && len(commonFQBNs) > 0 {
 			*fqbn = commonFQBNs[0]
-			statusLabel.SetText("FQBN выбран: " + *fqbn)
+			statusLabel.SetText(fmt.Sprintf(lang.L("FQBN selected: %s"), *fqbn))
 		}
 		if dialogObj != nil {
 			dialogObj.Hide()
@@ -702,26 +711,38 @@ func showFQBNInputDialog(w fyne.Window, fqbn *string, statusLabel *widget.Label)
 	})
 
 	content := container.NewVBox(
-		widget.NewLabel("Выберите или введите FQBN для вашей платы:"),
+		widget.NewLabel(lang.L("Select or enter FQBN for your board:")),
 		selectWrapper,
-		widget.NewLabel("или"),
+		widget.NewLabel(lang.L("or")),
 		entry,
 		container.NewCenter(okButton),
 	)
 
-	// NewCustomWithoutButtons — чтобы Fyne не добавлял невидимую dismiss-кнопку
-	// под контентом. Закрытие — только через нашу кнопку «OK» или Enter.
-	dialogObj = dialog.NewCustomWithoutButtons("Выбор FQBN", content, w)
+	dialogObj = dialog.NewCustomWithoutButtons(lang.L("Select FQBN"), content, w)
 	dialogObj.Resize(fyne.NewSize(600, 340))
 	dialogObj.Show()
 }
 
+// isCH340Port проверяет VID/PID на соответствие чипу CH340.
+// CH340: VID=0x1a86, PID=0x7523 (основной вариант)
+// CH340G: VID=0x1a86, PID=0x5523
+// CH340R: VID=0x2341, PID=0x0036 (Arduino Nano clone с CH340R)
+func isCH340Port(props map[string]string) bool {
+	if props == nil {
+		return false
+	}
+	vid := strings.ToLower(props["vid"])
+	pid := strings.ToLower(props["pid"])
+	if vid == "0x1a86" && (pid == "0x7523" || pid == "0x5523") {
+		return true
+	}
+	if vid == "0x2341" && pid == "0x0036" {
+		return true
+	}
+	return false
+}
+
 // parseBoardListJSON разбирает ответ `arduino-cli board list --json`.
-// Чистая функция без exec — её можно и нужно покрывать юнит-тестами.
-// Поддерживает несколько форматов ответа:
-//   - {"detected_ports": [...]}  — современный формат (v0.19+)
-//   - {"boards": [...]}          — старый формат
-//   - [...]                       — ещё более старый формат (массив)
 func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {
@@ -733,7 +754,7 @@ func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 	switch raw[0] {
 	case '[':
 		if err := json.Unmarshal(raw, &entries); err != nil {
-			return nil, fmt.Errorf("ошибка парсинга JSON (массив): %v\nСырой вывод: %s", err, raw)
+			return nil, fmt.Errorf(lang.L("JSON parse error (array): %v\nRaw output: %s"), err, raw)
 		}
 	case '{':
 		var wrapper struct {
@@ -741,7 +762,7 @@ func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 			Boards        []boardEntry `json:"boards"`
 		}
 		if err := json.Unmarshal(raw, &wrapper); err != nil {
-			return nil, fmt.Errorf("ошибка парсинга JSON (объект): %v\nСырой вывод: %s", err, raw)
+			return nil, fmt.Errorf(lang.L("JSON parse error (object): %v\nRaw output: %s"), err, raw)
 		}
 		if len(wrapper.DetectedPorts) > 0 {
 			entries = wrapper.DetectedPorts
@@ -749,7 +770,7 @@ func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 			entries = wrapper.Boards
 		}
 	default:
-		return nil, fmt.Errorf("неожиданный формат ответа arduino-cli: %s", raw)
+		return nil, fmt.Errorf(lang.L("unexpected arduino-cli response format: %s"), raw)
 	}
 
 	var boards []BoardInfo
@@ -762,15 +783,15 @@ func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 			fqbn = b.MatchingBoards[0].FQBN
 		}
 		boards = append(boards, BoardInfo{
-			Port: b.Port.Address,
-			FQBN: fqbn,
+			Port:    b.Port.Address,
+			FQBN:    fqbn,
+			IsCH340: isCH340Port(b.Port.Properties),
 		})
 	}
 	return boards, nil
 }
 
 // getAvailableBoards запускает `arduino-cli board list --json` и разбирает вывод.
-// Вся логика парсинга вынесена в parseBoardListJSON — её тестируем отдельно.
 func getAvailableBoards(ctx context.Context) ([]BoardInfo, error) {
 	listCtx, cancel := context.WithTimeout(ctx, timeoutQuick)
 	defer cancel()
@@ -787,9 +808,9 @@ func getAvailableBoards(ctx context.Context) ([]BoardInfo, error) {
 
 	if err := cmd.Run(); err != nil {
 		if listCtx.Err() == context.DeadlineExceeded {
-			return nil, fmt.Errorf("команда `arduino-cli board list` не ответила за %s", timeoutQuick)
+			return nil, fmt.Errorf(lang.L("command `arduino-cli board list` did not respond within %s"), timeoutQuick)
 		}
-		return nil, fmt.Errorf("ошибка запуска arduino-cli: %v: %s", err, stderr.String())
+		return nil, fmt.Errorf(lang.L("arduino-cli launch error: %v: %s"), err, stderr.String())
 	}
 
 	return parseBoardListJSON(out.Bytes())

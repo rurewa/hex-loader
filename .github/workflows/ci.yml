@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20                # ← добавлено: защита от зависания
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -47,14 +47,14 @@ jobs:
       - name: Lint with go vet
         run: go vet ./...
       - name: Test
-        run: go test -v ./...            # ← исправлено: -v для читаемых логов
+        run: go test -v ./...
       - name: Build (smoke check)
         run: go build -o /tmp/hex-loader .
 
   release:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')
-    timeout-minutes: 30                # ← добавлено
+    timeout-minutes: 30
     permissions:
       contents: write
     strategy:
@@ -119,73 +119,13 @@ jobs:
         with:
           files: ${{ matrix.artifact }}
           generate_release_notes: true
-          overwrite: true              # ← исправлено: перезапуски больше не падают
-
-  build-appimage:
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20                # ← добавлено
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-          cache: true
-      - name: Install GUI dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libgl1-mesa-dev libegl1-mesa-dev xorg-dev \
-            libwayland-dev libxkbcommon-dev wayland-protocols
-      - name: Build binary
-        env:
-          CGO_ENABLED: 1               # ← исправлено: явно включаем cgo
-        run: |
-          go build -buildvcs=false -trimpath \
-            -ldflags="-s -w -X main.version=${{ github.ref_name }}" \
-            -o hexloader .
-      - name: Prepare AppDir structure
-        run: |
-          mkdir -p hexloader.AppDir
-          cp hexloader hexloader.AppDir/
-          cp internal/assets/hex-loader.png hexloader.AppDir/hexloader.png
-          cat > hexloader.AppDir/hexloader.desktop << 'EOF'
-          [Desktop Entry]
-          Type=Application
-          Name=Hex Loader
-          Comment=GUI HEX uploader for Arduino
-          Exec=hexloader
-          Icon=hexloader
-          Categories=Development;Electronics;
-          Terminal=false
-          EOF
-          ln -sf hexloader hexloader.AppDir/AppRun
-          chmod +x hexloader.AppDir/AppRun hexloader.AppDir/hexloader
-      - name: Download appimagetool
-        run: |
-          wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool
-          chmod +x appimagetool
-      - name: Build AppImage
-        run: |
-          export APPIMAGE_EXTRACT_AND_RUN=1
-          ARCH=x86_64 ./appimagetool hexloader.AppDir/ Hex_Loader-${{ github.ref_name }}-x86_64.AppImage
-      - name: Verify AppImage was created
-        run: |
-          ls -la *.AppImage
-      - name: Upload AppImage to Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Hex_Loader-${{ github.ref_name }}-x86_64.AppImage
           overwrite: true
 
   build-packages:
     needs: release
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    timeout-minutes: 20                # ← добавлено
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -202,19 +142,18 @@ jobs:
             libwayland-dev libxkbcommon-dev wayland-protocols
       - name: Build binary
         env:
-          CGO_ENABLED: 1               # ← исправлено: явно включаем cgo
+          CGO_ENABLED: 1
         run: |
           go build -buildvcs=false -trimpath \
             -ldflags="-s -w -X main.version=${{ github.ref_name }}" \
             -o hexloader .
       - name: Cache nFPM binary
-        uses: actions/cache@v4         # ← добавлено: ускоряет повторные запуски
+        uses: actions/cache@v4
         with:
           path: ~/go/bin/nfpm
           key: nfpm-${{ runner.os }}-v2.38.0
       - name: Install nFPM
         run: |
-          # ← исправлено: закреплённая версия вместо @latest
           if [ ! -x "$HOME/go/bin/nfpm" ]; then
             go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.38.0
           fi

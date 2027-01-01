@@ -1,3 +1,5 @@
+## 📄 `README.ru.md`
+
 <!-- README-I18N:START -->
 **English** | [Русский](./README.ru.md) | [中文](./README.zh.md)
 <!-- README-I18N:END -->
@@ -20,9 +22,11 @@
 - 📂 Выбор HEX-файла через стандартный диалог (фильтр `.hex`).
 - 💾 Сохранение последнего выбранного файла между запусками.
 - 🔌 Обнаружение подключённых плат (даже не распознанных `arduino-cli`).
-- 🛠️ Ручной выбор `FQBN` для нераспознанных плат: из списка или вводом своего.
+- 🛠️ Ручной выбор `FQBN` для нераспознанных плат: из списка (включая `arduino:avr:nano:cpu=atmega328old` — old bootloader) или вводом своего.
 - 🔄 Кнопка «Обновить порты» — перепроверяет список без перезапуска приложения.
 - ⬆️ Загрузка прошивки через `arduino-cli` с индикацией процесса.
+- 🌐 **Интерфейс на английском (по умолчанию), русском и китайском** — язык выбирается автоматически по локали ОС (`LANG`/`LC_ALL`).
+- 📋 **Кнопка «Копировать» в диалогах ошибок** — копирует полный текст в буфер обмена.
 - 🌗 Адаптивная светлая/тёмная тема — подстраивается под оформление ОС.
 - 🛡️ Проверка прав: предупреждает, если пользователь не в группе `dialout`/`uucp` (только Linux).
 - 📴 Работает офлайн — использует локально установленные ядра и инструменты.
@@ -44,36 +48,21 @@
 
 ### Debian / Ubuntu / Mint
 ```bash
-sudo apt install ./hex-loader_0.1.4_amd64.deb
+sudo apt install ./hex-loader_0.2.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 ```bash
-sudo dnf install ./hex-loader-0.1.4.x86_64.rpm
+sudo dnf install ./hex-loader-0.2.0.x86_64.rpm
 ```
 или
 ```bash
-sudo rpm -i ./hex-loader-0.1.4.x86_64.rpm
+sudo rpm -i ./hex-loader-0.2.0.x86_64.rpm
 ```
+
 ### ALT Linux
 ```bash
-su - -c "rpm -i ./hex-loader-0.1.4.x86_64.rpm"
-```
-
-### AppImage (любой дистрибутив Linux, без установки)
-```bash
-chmod +x Hex_Loader-v0.1.4-x86_64.AppImage
-./Hex_Loader-v0.1.4-x86_64.AppImage
-```
-
-**Если AppImage не запускается с ошибкой про `libfuse`** (часто на Ubuntu 22.04+), установите:
-```bash
-sudo apt install libfuse2
-```
-
-**Опционально:** интегрировать AppImage в меню приложений:
-```bash
-./Hex_Loader-v0.1.4-x86_64.AppImage --appimage-integrate
+su - -c "rpm -i ./hex-loader-0.2.0.x86_64.rpm"
 ```
 
 ### Бинарники
@@ -149,7 +138,7 @@ sudo apt install build-essential golang libgl1-mesa-dev libegl1-mesa-dev \
 |-----------------------------|---------------|
 | `.deb` (Debian/Ubuntu) | Устанавливается автоматически как зависимость |
 | `.rpm` (Fedora/RHEL/openSUSE/ALT) | Устанавливается автоматически как зависимость |
-| AppImage / бинарники / сборка из исходников | Установить вручную |
+| Бинарники / сборка из исходников | Установить вручную |
 
 Ручная установка:
 - **Linux:** из репозитория дистрибутива или [официальной инструкции](https://arduino.github.io/arduino-cli/latest/installation/).
@@ -210,7 +199,7 @@ sudo usermod -a -G dialout $USER
 arduino-cli board list --json --discovery-timeout 5s
 ```
 
-> **Примечание:** если у вас клон на чипе **CH340** (частый случай для Nano), `arduino-cli` может показать плату как «Неизвестный» без FQBN. Это нормально — Hex Loader предложит выбрать FQBN вручную.
+> **Примечание:** если у вас клон на чипе **CH340** (частый случай для Nano), `arduino-cli` может показать плату как «Неизвестный» без FQBN. Это нормально — Hex Loader предложит выбрать FQBN вручную. Для **Nano со старым загрузчиком (Old Bootloader)** выбирайте `arduino:avr:nano:cpu=atmega328old` — этот вариант уже есть в списке приложения (в Arduino IDE это *Tools → Processor → "ATmega328P (Old Bootloader)"*).
 
 ## 🌍 Проблема с загрузкой индексов Arduino CLI в РФ
 
@@ -239,7 +228,6 @@ arduino-cli board list --json --discovery-timeout 5s
 - [Fyne](https://fyne.io/) — кроссплатформенный GUI-фреймворк.
 - [Arduino CLI](https://github.com/arduino/arduino-cli) — работа с платами и загрузка.
 - [nFPM](https://nfpm.goreleaser.com/) — сборка `.deb` и `.rpm`.
-- [appimagetool](https://github.com/AppImage/appimagetool) — сборка AppImage.
 - AI-ассистенты **DeepSeek AI** и **Qwen3.8-Max** — помощь в разработке.
 
 Есть идеи или нашли баг? Создавайте [Issue](https://github.com/rurewa/hex-loader/issues) или присылайте [Pull Request](https://github.com/rurewa/hex-loader/pulls).
@@ -251,32 +239,31 @@ arduino-cli board list --json --discovery-timeout 5s
 - [x] Встроенная иконка в окне приложения
 - [x] Расширенное поле выбора FQBN с контуром
 - [x] Адаптивная светлая/тёмная тема
-- [ ] **Интернационализация интерфейса: русский (текущий) + английский + китайский**
+- [x] Интернационализация интерфейса (en, ru, zh)
+- [x] Old Bootloader для Nano (`arduino:avr:nano:cpu=atmega328old`)
+- [x] Кнопка «Копировать» в диалогах ошибок
 - [ ] Прогресс-бар загрузки (опционально)
 - [ ] Определение CH340-клонов по VID/PID (опционально)
 
 ### Дистрибуция
-- [x] Сборка AppImage
 - [x] Упаковка в `.deb`
 - [x] Упаковка в `.rpm`
 - [x] Бинарники для Linux и Windows
+- [-] Сборка AppImage (убрана из CI в v0.2.0; готовые v0.1.4 остаются доступны)
 - [ ] Возврат bare-бинарника macOS в `release` (без `.app`)
 - [ ] Возврат `.app` для macOS (после решения проблем с упаковкой)
-- [ ] Публикация в AppImageHub
 - [ ] Сборка пакета Stapler для ALT Space
 
 ### Тестирование
-- [ ] Тестирование AppImage в ALT Linux 10 и других дистрибутивах
 - [ ] Проверка установки RPM в ALT Linux 10/11
 - [ ] Тестирование бинарника на разных версиях Windows
 - [ ] Тестирование на macOS 26 (Tahoe) и Apple Silicon M3
+- [ ] Проверка i18n в английской и китайской локалях (на реальных системах)
 
 ### Документация и CI
 - [x] Юнит-тесты для парсера `board list --json`
+- [x] Юнит-тесты для покрытия переводов (`TestTranslationsCoverage`, `TestTranslationsConsistency`, `TestTranslationsNoOrphans`)
 - [ ] Юнит-тесты для `resolveVersion`, `checkUserInGroup`
-- [ ] Многоязычные описания релизов (`docs/release-notes/<tag>/{en,ru,zh}.md`)
+- [x] Многоязычные описания релизов (`docs/release-notes/<tag>/{en,ru,zh}.md`)
+- [x] `CHANGELOG.md` (English, Keep a Changelog)
 - [ ] Автоматизация описаний релизов из `CHANGELOG.md`
-
----
-
-У вас есть идея или вы нашли ошибку? Отправьте Pull Request.
