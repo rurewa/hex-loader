@@ -181,12 +181,12 @@ jobs:
         run: |
           export VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          "$HOME/go/bin/nfpm" package -f nfpm-deb.yaml -p deb -t "dist/hex-loader_${VERSION}_amd64.deb"
+          "$HOME/go/bin/nfpm" package -f nfpm-deb.yaml -p deb -t dist
       - name: Build RPM package
         run: |
           export VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          "$HOME/go/bin/nfpm" package -f nfpm-rpm.yaml -p rpm -t "dist/hex-loader-${VERSION}.x86_64.rpm"
+          "$HOME/go/bin/nfpm" package -f nfpm-rpm.yaml -p rpm -t dist
       - name: Verify packages
         run: ls -la dist/
       - name: Upload packages to Release
