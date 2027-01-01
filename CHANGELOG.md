@@ -7,9 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
+Minor release: UI internationalization, CH340 clone detection, CI hardening.
+
 ### Added
-- `CHANGELOG.md` for documenting release history.
-- Release notes per version in `docs/release-notes/<tag>/{en,ru,zh}.md`.
+- **UI internationalization**: English (default), Russian, and Chinese. Language is auto-selected from the system locale (`LANG`/`LC_ALL`); unrecognized locales fall back to English. Translations live in `internal/assets/translations/{en,ru,zh}.json` and are embedded via `//go:embed`.
+- **CH340 clone detection**: Hex Loader detects CH340/CH340G/CH340R USB-to-serial chips by VID/PID from `arduino-cli board list --json` output.
+- **Auto-suggest FQBN for CH340 clones**: When a CH340 clone is detected without a recognized board type, Hex Loader automatically suggests `arduino:avr:nano:cpu=atmega328old` (Old Bootloader).
+- **"📋 Copy" button in all error and info dialogs**: copies the full message into the clipboard.
+- **Translation coverage tests**: `TestTranslationsCoverage`, `TestTranslationsConsistency`, `TestTranslationsNoOrphans` — verify every `lang.L(...)` key exists in all three JSON files, that key sets are consistent across languages, and log orphan keys.
+- **`CHANGELOG.md`** (English, Keep a Changelog format) and per-release notes in `docs/release-notes/<tag>/{en,ru,zh}.md`.
+- **Multilingual README**: `README.md` (English, default), `README.ru.md`, `README.zh.md`.
+
+### Changed
+- **CI**: `test` job now runs `go test -v ./...` for readable logs.
+- **CI**: added `timeout-minutes` (20–30) to all jobs.
+- **CI**: added `overwrite: true` to `release` uploads (so re-runs don't fail with `already_exists`).
+- **CI**: `CGO_ENABLED: 1` explicitly in `build-packages`.
+- **CI**: `-trimpath` in builds.
+- **CI**: pinned `nfpm@v2.38.0` + binary cache.
+- **CI**: `concurrency` no longer cancels tag-triggered runs.
+
+### Removed
+- **AppImage build removed from CI**. Pre-built AppImages from `v0.1.4` remain available on their release pages.
+- `appimagetool` dependency removed from the build pipeline.
 
 ## [0.1.5] - 2026-12-14
 
@@ -103,7 +125,8 @@ Patch release: internal refactoring and unit tests. No user-facing behavior chan
 - Fyne GUI, Linux build.
 - GitHub Actions CI (gofmt, go vet, smoke-build).
 
-[Unreleased]: https://github.com/rurewa/hex-loader/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/rurewa/hex-loader/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/rurewa/hex-loader/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/rurewa/hex-loader/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/rurewa/hex-loader/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/rurewa/hex-loader/compare/v0.1.2...v0.1.3

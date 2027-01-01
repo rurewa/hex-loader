@@ -20,9 +20,11 @@
 - 📂 通过标准文件对话框选择 HEX 文件（仅显示 `.hex`）。
 - 💾 记住上次选择的文件，下次启动自动恢复。
 - 🔌 自动检测已连接的开发板（即使 `arduino-cli` 未能识别）。
-- 🛠️ 对未识别的开发板手动选择 `FQBN`：从列表中选择或手动输入。
-- 🔄 “刷新端口”按钮——无需重启程序即可重新扫描端口。
+- 🛠️ 对未识别的开发板手动选择 `FQBN`：从列表中选择（包括 `arduino:avr:nano:cpu=atmega328old`，用于旧引导程序）或手动输入。
+- 🔄 "刷新端口"按钮——无需重启程序即可重新扫描端口。
 - ⬆️ 通过 `arduino-cli` 上传固件，并显示上传进度。
+- 🌐 **界面支持英语（默认）、俄语、中文**——根据系统区域设置（`LANG`/`LC_ALL`）自动选择语言。
+- 📋 **错误对话框中的"复制"按钮**——将完整文本复制到剪贴板。
 - 🌗 自适应明暗主题——跟随操作系统外观。
 - 🛡️ 权限检查：若用户不在 `dialout`/`uucp` 组中会给出提示（仅 Linux）。
 - 📴 支持离线工作——使用本地已安装的内核和工具。
@@ -44,37 +46,21 @@
 
 ### Debian / Ubuntu / Mint
 ```bash
-sudo apt install ./hex-loader_0.1.4_amd64.deb
+sudo apt install ./hex-loader_0.2.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 ```bash
-sudo dnf install ./hex-loader-0.1.4.x86_64.rpm
+sudo dnf install ./hex-loader-0.2.0.x86_64.rpm
 ```
 或
 ```bash
-sudo rpm -i ./hex-loader-0.1.4.x86_64.rpm
+sudo rpm -i ./hex-loader-0.2.0.x86_64.rpm
 ```
 
 ### ALT Linux
 ```bash
-su - -c "rpm -i ./hex-loader-0.1.4.x86_64.rpm"
-```
-
-### AppImage（任意 Linux 发行版，免安装）
-```bash
-chmod +x Hex_Loader-v0.1.4-x86_64.AppImage
-./Hex_Loader-v0.1.4-x86_64.AppImage
-```
-
-**如果 AppImage 因 `libfuse` 错误无法启动**（Ubuntu 22.04+ 常见），请安装：
-```bash
-sudo apt install libfuse2
-```
-
-**可选：** 将 AppImage 集成到应用菜单：
-```bash
-./Hex_Loader-v0.1.4-x86_64.AppImage --appimage-integrate
+su - -c "rpm -i ./hex-loader-0.2.0.x86_64.rpm"
 ```
 
 ### 独立二进制文件
@@ -88,7 +74,7 @@ sudo apt install libfuse2
 
 ### Windows：SmartScreen 提示
 
-本程序未进行代码签名。首次启动时，Windows SmartScreen 可能提示“未知发布者”——这并不代表文件不安全，只是缺少受信任的数字签名。点击 **“更多信息”** → **“仍要运行”**。
+本程序未进行代码签名。首次启动时，Windows SmartScreen 可能提示"未知发布者"——这并不代表文件不安全，只是缺少受信任的数字签名。点击 **"更多信息"** → **"仍要运行"**。
 
 **注意：** 与 `.deb`/`.rpm` 不同，Windows 二进制文件**不会自动安装 `arduino-cli`**。请单独安装（见 [系统要求](#系统要求)）并添加到 `PATH`。
 
@@ -150,7 +136,7 @@ sudo apt install build-essential golang libgl1-mesa-dev libegl1-mesa-dev \
 |---------------------|---------------|
 | `.deb`（Debian/Ubuntu） | 作为依赖自动安装 |
 | `.rpm`（Fedora/RHEL/openSUSE/ALT） | 作为依赖自动安装 |
-| AppImage / 二进制文件 / 源码构建 | 需手动安装 |
+| 二进制文件 / 源码构建 | 需手动安装 |
 
 手动安装：
 - **Linux：** 从发行版仓库或 [官方安装说明](https://arduino.github.io/arduino-cli/latest/installation/)。
@@ -187,7 +173,7 @@ sudo usermod -a -G dialout $USER
    }
    ```
 2. 在 **Arduino IDE** 中：*项目 → 导出已编译的二进制文件*——得到 `.hex`（约 1 KB）。
-3. 启动 **Hex Loader**，选择 `.hex`，选择端口，点击 **“上传”**。板载 LED 应开始闪烁。
+3. 启动 **Hex Loader**，选择 `.hex`，选择端口，点击 **"上传"**。板载 LED 应开始闪烁。
 
 ### 测试进度条（较大的 HEX）
 
@@ -211,7 +197,7 @@ sudo usermod -a -G dialout $USER
 arduino-cli board list --json --discovery-timeout 5s
 ```
 
-> **提示：** 若使用 **CH340** 芯片的克隆板（Nano 常见），`arduino-cli` 可能显示为“未知”且无 FQBN。这是正常现象——Hex Loader 会提示手动选择 FQBN。
+> **提示：** 若使用 **CH340** 芯片的克隆板（Nano 常见），`arduino-cli` 可能显示为"未知"且无 FQBN。这是正常现象——Hex Loader 会自动检测 CH340 芯片并建议 `arduino:avr:nano:cpu=atmega328old`（旧引导程序）。对于**使用旧引导程序（Old Bootloader）的 Nano**，请选择 `arduino:avr:nano:cpu=atmega328old`——此选项已在本应用的 FQBN 列表中（Arduino IDE 中为 *工具 → 处理器 → "ATmega328P (Old Bootloader)"*）。
 
 ## 🌍 俄罗斯地区 Arduino CLI 索引下载问题
 
@@ -240,7 +226,6 @@ arduino-cli board list --json --discovery-timeout 5s
 - [Fyne](https://fyne.io/) — 跨平台 GUI 框架。
 - [Arduino CLI](https://github.com/arduino/arduino-cli) — 开发板通信与上传。
 - [nFPM](https://nfpm.goreleaser.com/) — `.deb` 和 `.rpm` 打包。
-- [appimagetool](https://github.com/AppImage/appimagetool) — AppImage 构建。
 - AI 助手 **DeepSeek AI** 和 **Qwen3.8-Max** — 开发协助。
 
 有想法或发现 bug？请提交 [Issue](https://github.com/rurewa/hex-loader/issues) 或 [Pull Request](https://github.com/rurewa/hex-loader/pulls)。
@@ -252,32 +237,35 @@ arduino-cli board list --json --discovery-timeout 5s
 - [x] 嵌入应用图标
 - [x] 带边框的加高 FQBN 选择框
 - [x] 自适应明暗主题
-- [ ] **界面国际化：俄语（当前）+ 英语 + 中文**
+- [x] 界面国际化（en、ru、zh）
+- [x] Nano 旧引导程序支持（`arduino:avr:nano:cpu=atmega328old`）
+- [x] 错误对话框中的"复制"按钮
 - [ ] 上传进度条（可选）
 - [ ] 按 VID/PID 识别 CH340 克隆板（可选）
 
 ### 分发
-- [x] AppImage 构建
 - [x] `.deb` 打包
 - [x] `.rpm` 打包
 - [x] Linux 和 Windows 二进制文件
+- [-] AppImage 构建（在 v0.2.0 中从 CI 移除；v0.1.4 的 AppImage 仍可用）
 - [ ] 恢复 macOS 裸二进制文件到 `release`（不含 `.app`）
 - [ ] 恢复 macOS `.app` 应用包（解决打包问题后）
-- [ ] 发布到 AppImageHub
 - [ ] 为 ALT Space 构建 Stapler 包
 
 ### 测试
-- [ ] 在 ALT Linux 10 及其他发行版上测试 AppImage
 - [ ] 验证 ALT Linux 10/11 上的 RPM 安装
 - [ ] 在不同 Windows 版本上测试二进制文件
 - [ ] 在 macOS 26（Tahoe）和 Apple Silicon M3 上测试
+- [ ] 验证英语和中文区域的 i18n（真实系统上）
 
 ### 文档与 CI
 - [x] `board list --json` 解析器的单元测试
+- [x] 翻译覆盖率单元测试（`TestTranslationsCoverage`、`TestTranslationsConsistency`、`TestTranslationsNoOrphans`）
 - [ ] `resolveVersion`、`checkUserInGroup` 的单元测试
-- [ ] 多语言发布说明（`docs/release-notes/<tag>/{en,ru,zh}.md`）
+- [x] 多语言发布说明（`docs/release-notes/<tag>/{en,ru,zh}.md`）
+- [x] `CHANGELOG.md`（英语，Keep a Changelog 格式）
 - [ ] 从 `CHANGELOG.md` 自动生成发布说明
 
 ---
 
-有一个想法或发现一个错误？ 发送拉取请求。
+有想法或发现 bug？请提交 [Pull Request](https://github.com/rurewa/hex-loader/pulls)。

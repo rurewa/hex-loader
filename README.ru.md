@@ -1,5 +1,3 @@
-## 📄 `README.ru.md`
-
 <!-- README-I18N:START -->
 **English** | [Русский](./README.ru.md) | [中文](./README.zh.md)
 <!-- README-I18N:END -->
@@ -243,7 +241,7 @@ arduino-cli board list --json --discovery-timeout 5s
 - [x] Old Bootloader для Nano (`arduino:avr:nano:cpu=atmega328old`)
 - [x] Кнопка «Копировать» в диалогах ошибок
 - [ ] Прогресс-бар загрузки (опционально)
-- [ ] Определение CH340-клонов по VID/PID (опционально)
+- [x] Определение CH340-клонов по VID/PID
 
 ### Дистрибуция
 - [x] Упаковка в `.deb`

@@ -20,9 +20,11 @@
 - 📂 Select a HEX file through the standard file dialog (filtered to `.hex`).
 - 💾 Remembers the last selected file between launches.
 - 🔌 Detects connected boards (even those not recognized by `arduino-cli`).
-- 🛠️ Manual `FQBN` selection for unrecognized boards — from a list or by typing your own.
+- 🛠️ Manual `FQBN` selection for unrecognized boards — from a list (including `arduino:avr:nano:cpu=atmega328old` for old bootloaders) or by typing your own.
 - 🔄 "Refresh ports" button — re-checks the port list without restarting the app.
 - ⬆️ Uploads firmware via `arduino-cli` with progress indication.
+- 🌐 **UI in English (default), Russian, and Chinese** — language is auto-selected from the system locale (`LANG`/`LC_ALL`).
+- 📋 **"Copy" button in error dialogs** — copies the full text into the clipboard.
 - 🌗 Adaptive light/dark theme — follows your OS appearance.
 - 🛡️ Permission check: warns if the user is not in the `dialout`/`uucp` group (Linux only).
 - 📴 Works offline — uses locally installed cores and tools.
@@ -44,37 +46,21 @@ Download the appropriate file from [Releases](https://github.com/rurewa/hex-load
 
 ### Debian / Ubuntu / Mint
 ```bash
-sudo apt install ./hex-loader_0.1.4_amd64.deb
+sudo apt install ./hex-loader_0.2.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 ```bash
-sudo dnf install ./hex-loader-0.1.4.x86_64.rpm
+sudo dnf install ./hex-loader-0.2.0.x86_64.rpm
 ```
 or
 ```bash
-sudo rpm -i ./hex-loader-0.1.4.x86_64.rpm
+sudo rpm -i ./hex-loader-0.2.0.x86_64.rpm
 ```
 
 ### ALT Linux
 ```bash
-su - -c "rpm -i ./hex-loader-0.1.4.x86_64.rpm"
-```
-
-### AppImage (any Linux distro, no installation required)
-```bash
-chmod +x Hex_Loader-v0.1.4-x86_64.AppImage
-./Hex_Loader-v0.1.4-x86_64.AppImage
-```
-
-**If the AppImage fails to start with a `libfuse` error** (common on Ubuntu 22.04+), install:
-```bash
-sudo apt install libfuse2
-```
-
-**Optional:** integrate the AppImage into your application menu:
-```bash
-./Hex_Loader-v0.1.4-x86_64.AppImage --appimage-integrate
+su - -c "rpm -i ./hex-loader-0.2.0.x86_64.rpm"
 ```
 
 ### Standalone binaries
@@ -88,7 +74,7 @@ After downloading, make the file executable (`chmod +x`) and run it.
 
 ### Windows: SmartScreen warning
 
-The application is distributed without a code signature. On first launch, Windows SmartScreen may show a "Unknown publisher" warning — this does not mean the file is unsafe, it simply lacks a trusted digital signature. Click **"More info"** → **"Run anyway"**.
+The application is distributed without a code signature. On first launch, Windows SmartScreen may show an "Unknown publisher" warning — this does not mean the file is unsafe, it simply lacks a trusted digital signature. Click **"More info"** → **"Run anyway"**.
 
 **Important:** unlike `.deb`/`.rpm`, the Windows binary **does not install `arduino-cli` automatically**. Install it separately (see [Requirements](#-requirements)) and add it to `PATH`.
 
@@ -150,7 +136,7 @@ sudo apt install build-essential golang libgl1-mesa-dev libegl1-mesa-dev \
 |--------------------------------|---------------|
 | `.deb` (Debian/Ubuntu) | Installed automatically as a dependency |
 | `.rpm` (Fedora/RHEL/openSUSE/ALT) | Installed automatically as a dependency |
-| AppImage / binaries / build from source | Install manually |
+| Binaries / build from source | Install manually |
 
 Manual installation:
 - **Linux:** from your distro repository or the [official instructions](https://arduino.github.io/arduino-cli/latest/installation/).
@@ -211,7 +197,7 @@ To see the upload animation, you need a larger HEX. Options:
 arduino-cli board list --json --discovery-timeout 5s
 ```
 
-> **Note:** if you have a clone with a **CH340** chip (common for Nano), `arduino-cli` may report the board as "Unknown" without an FQBN. This is normal — Hex Loader will prompt you to select the FQBN manually.
+> **Note:** if you have a clone with a **CH340** chip (common for Nano), `arduino-cli` may report the board as "Unknown" without an FQBN. This is normal — Hex Loader will auto-detect the CH340 chip and suggest `arduino:avr:nano:cpu=atmega328old` (Old Bootloader) automatically. For **Nano with old bootloader (Old Bootloader)**, select `arduino:avr:nano:cpu=atmega328old` — it's already in the app's FQBN list (in Arduino IDE: *Tools → Processor → "ATmega328P (Old Bootloader)"*).
 
 ## 🌍 Arduino CLI index download issue in Russia
 
@@ -240,7 +226,6 @@ This project is distributed under the **MIT** license. See [LICENSE](LICENSE).
 - [Fyne](https://fyne.io/) — cross-platform GUI framework.
 - [Arduino CLI](https://github.com/arduino/arduino-cli) — board communication and upload.
 - [nFPM](https://nfpm.goreleaser.com/) — `.deb` and `.rpm` packaging.
-- [appimagetool](https://github.com/AppImage/appimagetool) — AppImage builds.
 - AI assistants **DeepSeek AI** and **Qwen3.8-Max** — development assistance.
 
 Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loader/issues) or submit a [Pull Request](https://github.com/rurewa/hex-loader/pulls).
@@ -252,30 +237,33 @@ Have an idea or found a bug? Open an [Issue](https://github.com/rurewa/hex-loade
 - [x] Embedded application icon
 - [x] Enlarged FQBN selection field with a border
 - [x] Adaptive light/dark theme
-- [ ] **UI internationalization: Russian (current) + English + Chinese**
+- [x] UI internationalization (en, ru, zh)
+- [x] Old Bootloader for Nano (`arduino:avr:nano:cpu=atmega328old`)
+- [x] "Copy" button in error dialogs
 - [ ] Upload progress bar (optional)
 - [ ] Detect CH340 clones by VID/PID (optional)
 
 ### Distribution
-- [x] AppImage build
 - [x] `.deb` packaging
 - [x] `.rpm` packaging
 - [x] Binaries for Linux and Windows
+- [-] AppImage build (removed from CI in v0.2.0; pre-built v0.1.4 still available)
 - [ ] Restore macOS bare binary in `release` (without `.app`)
 - [ ] Restore `.app` bundle for macOS (after resolving packaging issues)
-- [ ] Publish to AppImageHub
 - [ ] Build a Stapler package for ALT Space
 
 ### Testing
-- [ ] Test the AppImage on ALT Linux 10 and other distros
 - [ ] Verify RPM installation on ALT Linux 10/11
 - [ ] Test the binary on various Windows versions
 - [ ] Test on macOS 26 (Tahoe) and Apple Silicon M3
+- [ ] Verify i18n in English and Chinese locales (on real systems)
 
 ### Documentation and CI
 - [x] Unit tests for the `board list --json` parser
+- [x] Unit tests for translation coverage (`TestTranslationsCoverage`, `TestTranslationsConsistency`, `TestTranslationsNoOrphans`)
 - [ ] Unit tests for `resolveVersion`, `checkUserInGroup`
-- [ ] Multilingual release notes (`docs/release-notes/<tag>/{en,ru,zh}.md`)
+- [x] Multilingual release notes (`docs/release-notes/<tag>/{en,ru,zh}.md`)
+- [x] `CHANGELOG.md` (English, Keep a Changelog)
 - [ ] Automate release notes from `CHANGELOG.md`
 
 ---
