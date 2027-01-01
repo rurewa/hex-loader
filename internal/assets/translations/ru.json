@@ -36,6 +36,7 @@
   "upload error: %v": "ошибка загрузки: %v",
   "Port selected: %s (%s)": "Порт выбран: %s (%s)",
   "Board type not detected. Select FQBN.": "Тип платы не определён. Выберите FQBN.",
+  "CH340 clone detected. Auto-selected FQBN: %s": "Обнаружен клон CH340. Автоматически выбран FQBN: %s",
   " (type not selected)": " (тип не выбран)",
   "FQBN not selected": "FQBN не выбран",
   "FQBN selected: %s": "FQBN выбран: %s",

@@ -213,6 +213,9 @@ func TestParseBoardListJSON_RealCH340Output(t *testing.T) {
 	if boards[0].FQBN != "" {
 		t.Errorf("FQBN = %q, ожидалось пустое (CH340 не распознаётся)", boards[0].FQBN)
 	}
+	if !boards[0].IsCH340 {
+		t.Error("ожидалось IsCH340=true для реального вывода CH340 (VID=0x1a86 PID=0x7523)")
+	}
 }
 
 // --- 8. Приоритет detected_ports над boards ---
@@ -277,6 +280,148 @@ func TestParseBoardListJSON_UnexpectedFormat(t *testing.T) {
 	_, err := parseBoardListJSON([]byte(`"just a string"`))
 	if err == nil {
 		t.Fatal("ожидалась ошибка 'неожиданный формат', но её нет")
+	}
+}
+
+// --- 11. CH340-клоны: определение по VID/PID ---
+
+func TestIsCH340Port_CH340Standard(t *testing.T) {
+	props := map[string]string{"vid": "0x1a86", "pid": "0x7523"}
+	if !isCH340Port(props) {
+		t.Error("ожидался CH340 (standard), но не определился")
+	}
+}
+
+func TestIsCH340Port_CH340G(t *testing.T) {
+	props := map[string]string{"vid": "0x1a86", "pid": "0x5523"}
+	if !isCH340Port(props) {
+		t.Error("ожидался CH340G, но не определился")
+	}
+}
+
+func TestIsCH340Port_CH340R(t *testing.T) {
+	props := map[string]string{"vid": "0x2341", "pid": "0x0036"}
+	if !isCH340Port(props) {
+		t.Error("ожидался CH340R (Arduino clone), но не определился")
+	}
+}
+
+func TestIsCH340Port_UndefinedProperties(t *testing.T) {
+	if isCH340Port(nil) {
+		t.Error("nil properties не должен определяться как CH340")
+	}
+	if isCH340Port(map[string]string{}) {
+		t.Error("пустые properties не должны определяться как CH340")
+	}
+}
+
+func TestIsCH340Port_NotCH340(t *testing.T) {
+	// FTDI
+	props := map[string]string{"vid": "0x0403", "pid": "0x6001"}
+	if isCH340Port(props) {
+		t.Error("FTDI не должен определяться как CH340")
+	}
+	// CP2102
+	props = map[string]string{"vid": "0x10c4", "pid": "0xea60"}
+	if isCH340Port(props) {
+		t.Error("CP2102 не должен определяться как CH340")
+	}
+	// USB-to-Serial (Arduino official)
+	props = map[string]string{"vid": "0x2341", "pid": "0x0043"}
+	if isCH340Port(props) {
+		t.Error("Arduino official USB-to-Serial не должен определяться как CH340")
+	}
+}
+
+func TestIsCH340Port_CaseInsensitive(t *testing.T) {
+	props := map[string]string{"vid": "0x1A86", "pid": "0x7523"}
+	if !isCH340Port(props) {
+		t.Error("проверка VID/PID должна быть регистронезависимой")
+	}
+	props = map[string]string{"vid": "0x1a86", "pid": "0x7523"}
+	if !isCH340Port(props) {
+		t.Error("нижний регистр тоже должен работать")
+	}
+}
+
+func TestParseBoardListJSON_CH340Board(t *testing.T) {
+	raw := []byte(`{
+		"detected_ports": [
+			{
+				"port": {
+					"address": "/dev/ttyUSB0",
+					"properties": {
+						"pid": "0x7523",
+						"vid": "0x1a86"
+					}
+				}
+			}
+		]
+	}`)
+
+	boards, err := parseBoardListJSON(raw)
+	if err != nil {
+		t.Fatalf("неожиданная ошибка: %v", err)
+	}
+	if len(boards) != 1 {
+		t.Fatalf("ожидалась 1 плата, получено %d", len(boards))
+	}
+	if !boards[0].IsCH340 {
+		t.Error("ожидалось IsCH340=true для VID=0x1a86 PID=0x7523")
+	}
+}
+
+func TestParseBoardListJSON_CH340GBoard(t *testing.T) {
+	raw := []byte(`{
+		"detected_ports": [
+			{
+				"port": {
+					"address": "/dev/ttyACM0",
+					"properties": {
+						"pid": "0x5523",
+						"vid": "0x1a86"
+					}
+				}
+			}
+		]
+	}`)
+
+	boards, err := parseBoardListJSON(raw)
+	if err != nil {
+		t.Fatalf("неожиданная ошибка: %v", err)
+	}
+	if len(boards) != 1 {
+		t.Fatalf("ожидалась 1 плата, получено %d", len(boards))
+	}
+	if !boards[0].IsCH340 {
+		t.Error("ожидалось IsCH340=true для CH340G (VID=0x1a86 PID=0x5523)")
+	}
+}
+
+func TestParseBoardListJSON_NotCH340(t *testing.T) {
+	raw := []byte(`{
+		"detected_ports": [
+			{
+				"port": {
+					"address": "/dev/ttyACM0",
+					"properties": {
+						"pid": "0x0043",
+						"vid": "0x2341"
+					}
+				}
+			}
+		]
+	}`)
+
+	boards, err := parseBoardListJSON(raw)
+	if err != nil {
+		t.Fatalf("неожиданная ошибка: %v", err)
+	}
+	if len(boards) != 1 {
+		t.Fatalf("ожидалась 1 плата, получено %d", len(boards))
+	}
+	if boards[0].IsCH340 {
+		t.Error("Arduino official (VID=0x2341 PID=0x0043) не должен определяться как CH340")
 	}
 }
 

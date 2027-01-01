@@ -36,6 +36,7 @@
   "upload error: %v": "upload error: %v",
   "Port selected: %s (%s)": "Port selected: %s (%s)",
   "Board type not detected. Select FQBN.": "Board type not detected. Select FQBN.",
+  "CH340 clone detected. Auto-selected FQBN: %s": "CH340 clone detected. Auto-selected FQBN: %s",
   " (type not selected)": " (type not selected)",
   "FQBN not selected": "FQBN not selected",
   "FQBN selected: %s": "FQBN selected: %s",

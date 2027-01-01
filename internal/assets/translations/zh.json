@@ -36,6 +36,7 @@
   "upload error: %v": "上传错误：%v",
   "Port selected: %s (%s)": "已选择端口：%s（%s）",
   "Board type not detected. Select FQBN.": "未识别开发板类型。请选择 FQBN。",
+  "CH340 clone detected. Auto-selected FQBN: %s": "检测到 CH340 克隆板。自动选择 FQBN：%s",
   " (type not selected)": "（未选择类型）",
   "FQBN not selected": "未选择 FQBN",
   "FQBN selected: %s": "已选择 FQBN：%s",

@@ -41,8 +41,9 @@ const (
 
 // BoardInfo хранит информацию о подключенной плате
 type BoardInfo struct {
-	Port string
-	FQBN string
+	Port    string
+	FQBN    string
+	IsCH340 bool // true, если порт определен как CH340-клон
 }
 
 // boardEntry — один элемент в ответе `arduino-cli board list --json`.
@@ -52,7 +53,8 @@ type boardEntry struct {
 		FQBN string `json:"fqbn"`
 	} `json:"matching_boards"`
 	Port struct {
-		Address string `json:"address"`
+		Address    string            `json:"address"`
+		Properties map[string]string `json:"properties"`
 	} `json:"port"`
 }
 
@@ -636,6 +638,12 @@ func selectBoard(board BoardInfo, portPath *string, fqbn *string, portLabel *wid
 		*fqbn = board.FQBN
 		portLabel.SetText(fmt.Sprintf("%s (%s)", board.Port, board.FQBN))
 		statusLabel.SetText(fmt.Sprintf(lang.L("Port selected: %s (%s)"), board.Port, board.FQBN))
+	} else if board.IsCH340 && *fqbn == "" {
+		// CH340-клон: автоматически предлагаем FQBN для Nano (old bootloader)
+		suggestedFQBN := "arduino:avr:nano:cpu=atmega328old"
+		*fqbn = suggestedFQBN
+		portLabel.SetText(fmt.Sprintf("%s (%s)", board.Port, suggestedFQBN))
+		statusLabel.SetText(fmt.Sprintf(lang.L("CH340 clone detected. Auto-selected FQBN: %s"), suggestedFQBN))
 	} else {
 		statusLabel.SetText(lang.L("Board type not detected. Select FQBN."))
 		showFQBNInputDialog(w, fqbn, statusLabel)
@@ -715,6 +723,25 @@ func showFQBNInputDialog(w fyne.Window, fqbn *string, statusLabel *widget.Label)
 	dialogObj.Show()
 }
 
+// isCH340Port проверяет VID/PID на соответствие чипу CH340.
+// CH340: VID=0x1a86, PID=0x7523 (основной вариант)
+// CH340G: VID=0x1a86, PID=0x5523
+// CH340R: VID=0x2341, PID=0x0036 (Arduino Nano clone с CH340R)
+func isCH340Port(props map[string]string) bool {
+	if props == nil {
+		return false
+	}
+	vid := strings.ToLower(props["vid"])
+	pid := strings.ToLower(props["pid"])
+	if vid == "0x1a86" && (pid == "0x7523" || pid == "0x5523") {
+		return true
+	}
+	if vid == "0x2341" && pid == "0x0036" {
+		return true
+	}
+	return false
+}
+
 // parseBoardListJSON разбирает ответ `arduino-cli board list --json`.
 func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 	raw = bytes.TrimSpace(raw)
@@ -756,8 +783,9 @@ func parseBoardListJSON(raw []byte) ([]BoardInfo, error) {
 			fqbn = b.MatchingBoards[0].FQBN
 		}
 		boards = append(boards, BoardInfo{
-			Port: b.Port.Address,
-			FQBN: fqbn,
+			Port:    b.Port.Address,
+			FQBN:    fqbn,
+			IsCH340: isCH340Port(b.Port.Properties),
 		})
 	}
 	return boards, nil
