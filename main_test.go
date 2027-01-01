@@ -1,8 +1,33 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strconv"
 	"testing"
+
+	"fyne.io/fyne/v2/lang"
+	"hex-loader/internal/assets"
 )
+
+// TestMain загружает переводы в lang до запуска тестов.
+// Без этого lang.L в parseBoardListJSON (и других функциях) будет писать
+// "Fyne error: Translation failure" в лог при системной локали ru/zh,
+// потому что main() с AddTranslationsFS в тестах не вызывается.
+func TestMain(m *testing.M) {
+	if err := lang.AddTranslationsFS(assets.Translations, "translations"); err != nil {
+		fmt.Fprintln(os.Stderr, "failed to load translations:", err)
+	}
+	os.Exit(m.Run())
+}
+
+// ============================================================================
+// Тесты парсера board list JSON (12 тестов)
+// ============================================================================
 
 // --- 1. Современный формат: {"detected_ports": [...]} ---
 
@@ -106,7 +131,6 @@ func TestParseBoardListJSON_Empty(t *testing.T) {
 	}
 }
 
-// Вывод из одних пробелов/переводов строк — тоже пусто.
 func TestParseBoardListJSON_WhitespaceOnly(t *testing.T) {
 	boards, err := parseBoardListJSON([]byte("  \n\t\n  "))
 	if err != nil {
@@ -126,7 +150,6 @@ func TestParseBoardListJSON_InvalidJSON(t *testing.T) {
 	}
 }
 
-// Битая структура (незакрытая скобка) — тоже ошибка.
 func TestParseBoardListJSON_BrokenJSON(t *testing.T) {
 	_, err := parseBoardListJSON([]byte(`{"detected_ports": [`))
 	if err == nil {
@@ -156,11 +179,9 @@ func TestParseBoardListJSON_SkipsEmptyAddress(t *testing.T) {
 	}
 }
 
-// --- 7. Реальный вывод arduino-cli с CH340 (ваш случай) ---
+// --- 7. Реальный вывод arduino-cli с CH340 ---
 
 func TestParseBoardListJSON_RealCH340Output(t *testing.T) {
-	// Именно такой JSON вернул `arduino-cli board list --json`
-	// на машине с CH340-клоном (vid:0x1a86, pid:0x7523).
 	raw := []byte(`{
 		"detected_ports": [
 			{
@@ -189,7 +210,6 @@ func TestParseBoardListJSON_RealCH340Output(t *testing.T) {
 	if boards[0].Port != "/dev/ttyUSB0" {
 		t.Errorf("Port = %q, ожидалось /dev/ttyUSB0", boards[0].Port)
 	}
-	// CH340 не распознаётся arduino-cli как Arduino, поэтому FQBN пустой.
 	if boards[0].FQBN != "" {
 		t.Errorf("FQBN = %q, ожидалось пустое (CH340 не распознаётся)", boards[0].FQBN)
 	}
@@ -198,7 +218,6 @@ func TestParseBoardListJSON_RealCH340Output(t *testing.T) {
 // --- 8. Приоритет detected_ports над boards ---
 
 func TestParseBoardListJSON_DetectedPortsPrecedence(t *testing.T) {
-	// Если в ответе есть оба поля, должен использоваться detected_ports.
 	raw := []byte(`{
 		"detected_ports": [
 			{"port": {"address": "/dev/ttyNEW"}}
@@ -259,4 +278,196 @@ func TestParseBoardListJSON_UnexpectedFormat(t *testing.T) {
 	if err == nil {
 		t.Fatal("ожидалась ошибка 'неожиданный формат', но её нет")
 	}
+}
+
+// ============================================================================
+// Тесты покрытия переводов (i18n)
+// ============================================================================
+
+// extractLangKeys парсит main.go и возвращает все ключи, переданные в lang.L(...).
+func extractLangKeys(t *testing.T) []string {
+	t.Helper()
+
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "main.go", nil, 0)
+	if err != nil {
+		t.Fatalf("не удалось разобрать main.go: %v", err)
+	}
+
+	var keys []string
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		ident, ok := sel.X.(*ast.Ident)
+		if !ok || ident.Name != "lang" || sel.Sel.Name != "L" {
+			return true
+		}
+		if len(call.Args) != 1 {
+			t.Errorf("lang.L: ожидался 1 аргумент, получено %d (%s)",
+				len(call.Args), fset.Position(call.Pos()))
+			return true
+		}
+		key, ok := evalStringLiteral(call.Args[0])
+		if !ok {
+			t.Errorf("lang.L: аргумент не является строковым литералом (%s). "+
+				"Для перевода используйте литерал или конкатенацию литералов.",
+				fset.Position(call.Pos()))
+			return true
+		}
+		keys = append(keys, key)
+		return true
+	})
+
+	return keys
+}
+
+// evalStringLiteral вычисляет строковый литерал или конкатенацию литералов.
+func evalStringLiteral(e ast.Expr) (string, bool) {
+	switch v := e.(type) {
+	case *ast.BasicLit:
+		if v.Kind != token.STRING {
+			return "", false
+		}
+		s, err := strconv.Unquote(v.Value)
+		if err != nil {
+			return "", false
+		}
+		return s, true
+	case *ast.BinaryExpr:
+		if v.Op != token.ADD {
+			return "", false
+		}
+		x, ok1 := evalStringLiteral(v.X)
+		y, ok2 := evalStringLiteral(v.Y)
+		if !ok1 || !ok2 {
+			return "", false
+		}
+		return x + y, true
+	case *ast.ParenExpr:
+		return evalStringLiteral(v.X)
+	default:
+		return "", false
+	}
+}
+
+// loadTranslationKeys читает JSON-файл переводов из embed.FS и возвращает набор ключей.
+func loadTranslationKeys(t *testing.T, path string) map[string]bool {
+	t.Helper()
+	data, err := assets.Translations.ReadFile(path)
+	if err != nil {
+		t.Fatalf("не удалось прочитать %s: %v", path, err)
+	}
+	var m map[string]string
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatalf("не удалось разобрать %s: %v", path, err)
+	}
+	keys := make(map[string]bool, len(m))
+	for k := range m {
+		keys[k] = true
+	}
+	return keys
+}
+
+// TestTranslationsCoverage проверяет, что каждый ключ из lang.L(...) в main.go
+// присутствует во всех трёх файлах переводов (en, ru, zh).
+func TestTranslationsCoverage(t *testing.T) {
+	codeKeys := extractLangKeys(t)
+	if len(codeKeys) == 0 {
+		t.Fatal("в main.go не найдено ни одного lang.L(...)")
+	}
+	t.Logf("ключей lang.L в main.go: %d (уникальных: %d)", len(codeKeys), uniqueCount(codeKeys))
+
+	codeSet := make(map[string]bool, len(codeKeys))
+	for _, k := range codeKeys {
+		codeSet[k] = true
+	}
+
+	langFiles := map[string]string{
+		"en": "translations/en.json",
+		"ru": "translations/ru.json",
+		"zh": "translations/zh.json",
+	}
+
+	for lang, path := range langFiles {
+		t.Run(lang, func(t *testing.T) {
+			keys := loadTranslationKeys(t, path)
+			var missing []string
+			for k := range codeSet {
+				if !keys[k] {
+					missing = append(missing, k)
+				}
+			}
+			if len(missing) > 0 {
+				t.Errorf("%s: отсутствует %d ключ(ей):", path, len(missing))
+				for _, k := range missing {
+					t.Errorf("  - %q", k)
+				}
+			}
+		})
+	}
+}
+
+// TestTranslationsConsistency проверяет, что en.json, ru.json и zh.json содержат
+// одинаковый набор ключей. Это ловит случаи, когда перевод добавили только в один язык.
+func TestTranslationsConsistency(t *testing.T) {
+	enKeys := loadTranslationKeys(t, "translations/en.json")
+	ruKeys := loadTranslationKeys(t, "translations/ru.json")
+	zhKeys := loadTranslationKeys(t, "translations/zh.json")
+
+	// Важно: типы параметров указаны раздельно (a map[string]bool, b map[string]bool),
+	// иначе Go сгруппирует "a, bName string" и a станет string вместо map.
+	compare := func(aName string, a map[string]bool, bName string, b map[string]bool) {
+		t.Helper()
+		for k := range a {
+			if !b[k] {
+				t.Errorf("%s: отсутствует ключ %q (есть в %s)", bName, k, aName)
+			}
+		}
+	}
+
+	compare("en.json", enKeys, "ru.json", ruKeys)
+	compare("en.json", enKeys, "zh.json", zhKeys)
+	compare("ru.json", ruKeys, "en.json", enKeys)
+	compare("zh.json", zhKeys, "en.json", enKeys)
+}
+
+// TestTranslationsNoOrphans проверяет, что в JSON нет ключей, не используемых в main.go.
+// Это не ошибка (лишние ключи не ломают приложение), но полезно для чистоты.
+func TestTranslationsNoOrphans(t *testing.T) {
+	codeKeys := extractLangKeys(t)
+	codeSet := make(map[string]bool, len(codeKeys))
+	for _, k := range codeKeys {
+		codeSet[k] = true
+	}
+
+	enKeys := loadTranslationKeys(t, "translations/en.json")
+	var orphans []string
+	for k := range enKeys {
+		if !codeSet[k] {
+			orphans = append(orphans, k)
+		}
+	}
+	if len(orphans) > 0 {
+		t.Logf("в en.json есть %d ключ(ей), не используемых в main.go:", len(orphans))
+		for _, k := range orphans {
+			t.Logf("  - %q", k)
+		}
+		t.Logf("Это не ошибка — можно удалить для чистоты или оставить на будущее.")
+	}
+}
+
+// uniqueCount возвращает количество уникальных элементов в срезе.
+func uniqueCount(ss []string) int {
+	m := make(map[string]bool, len(ss))
+	for _, s := range ss {
+		m[s] = true
+	}
+	return len(m)
 }
