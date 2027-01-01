@@ -196,3 +196,81 @@ jobs:
             dist/*.deb
             dist/*.rpm
           overwrite: true
+
+  publish-notes:
+    needs: build-packages
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish multi-language release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          NOTES_DIR="docs/release-notes/${TAG}"
+
+          # Check if release notes exist
+          if [ ! -d "$NOTES_DIR" ]; then
+            echo "⚠️  No release notes directory: ${NOTES_DIR}"
+            echo "Creating placeholder..."
+            mkdir -p "$NOTES_DIR"
+            cat > "$NOTES_DIR/en.md" <<'PLACEHOLDER'
+## PLACEHOLDER_TAG
+
+Release PLACEHOLDER_VERSION.
+
+### Added
+- Initial release.
+
+### Changed
+- Nothing.
+
+### Fixed
+- Nothing.
+PLACEHOLDER
+            sed -i "s/PLACEHOLDER_TAG/$TAG/" "$NOTES_DIR/en.md"
+            sed -i "s/PLACEHOLDER_VERSION/$VERSION/" "$NOTES_DIR/en.md"
+            cp "$NOTES_DIR/en.md" "$NOTES_DIR/ru.md"
+            cp "$NOTES_DIR/en.md" "$NOTES_DIR/zh.md"
+          fi
+
+          # Build multi-language body
+          BODY=""
+          FIRST=true
+
+          for lang in en ru zh; do
+            FILE="${NOTES_DIR}/${lang}.md"
+            if [ ! -f "$FILE" ]; then
+              continue
+            fi
+
+            case "$lang" in
+              en) LANG_NAME="English" ;;
+              ru) LANG_NAME="Русский" ;;
+              zh) LANG_NAME="简体中文" ;;
+            esac
+
+            if [ "$FIRST" = true ]; then
+              FIRST=false
+            else
+              BODY="${BODY}
+
+---
+
+"
+            fi
+
+            CONTENT=$(cat "$FILE")
+            BODY="${BODY}## 🌐 ${LANG_NAME}
+
+${CONTENT}"
+          done
+
+          echo "Release body: $(echo "$BODY" | wc -c) bytes"
+          gh release edit "$TAG" --notes "$BODY"
+          echo "✅ Release notes published for ${TAG}"
